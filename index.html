@@ -667,9 +667,15 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
     <div class="rec-change"><span>お釣り</span><span id="r-change"></span></div>
     <div class="rec-divider"></div>
     <div class="rec-footer">ありがとうございました<br><span style="font-size:10px;color:#c8a87a">どうぞ御守をお大切に</span></div>
-    <button class="rec-close rec-next" onclick="closeModal('receipt-modal')"><small>確認して間違いなければ</small><b>次へ ▶</b></button>
-    <button class="rec-close" style="background:#555;margin-top:8px;padding:13px;font-size:17px" onclick="cancelLastReceipt()">↩️ この会計を取り消す</button>
-    <button class="rec-print" onclick="printReceipt()">🖨️ 印刷</button>
+    <div id="rec-btns-confirm">
+      <button class="rec-close rec-next" id="rec-confirm-btn" onclick="confirmCheckout()"><small>確認して間違いなければ</small><b>確定</b></button>
+      <button class="rec-close" style="background:#555;margin-top:8px;padding:13px;font-size:17px" onclick="backFromReceipt()">◀ 戻る</button>
+    </div>
+    <div id="rec-btns-done" style="display:none">
+      <button class="rec-close rec-next" onclick="closeModal('receipt-modal')"><b>次へ ▶</b></button>
+      <button class="rec-close" style="background:#555;margin-top:8px;padding:13px;font-size:17px" onclick="cancelLastReceipt()">↩️ この会計を取り消す</button>
+      <button class="rec-print" onclick="printReceipt()">🖨️ 印刷</button>
+    </div>
   </div>
 </div>
 
@@ -711,7 +717,7 @@ const DEFAULT_PRODUCTS=[
 ];
 let products=[],photoCache={},sales=[],cart=[];
 let cartOpen=false,editingId=null,photoTarget=null,pendingPhoto={edit:undefined,add:undefined};
-let currentCat='all',salesFilter='all',graphMode='daily',sortOrder=[],lastReceipt=null;
+let currentCat='all',salesFilter='all',graphMode='daily',sortOrder=[],lastReceipt=null,pendingReceipt=null;
 
 // ══ Init ══
 async function init(){
@@ -915,27 +921,45 @@ function setPayment(v){
   if(payTotal()+v>PAY_MAX)return;
   payBase+=v;payStack.push(v);payRefresh();
 }
-async function checkout(){
+// 会計ボタン：レシート画面を出すだけ（まだ売上・在庫には反映しない）。「確定」で反映する
+function checkout(){
   const payMain=parseInt(document.getElementById('pay-main').value||0);
   const paySide=parseInt(document.getElementById('pay-side').value||0);
   const pay=payMain||paySide;
   const total=cartTotal(),change=pay-total;
   if(!cart.length||change<0||!pay)return;
+  pendingReceipt={id:Date.now(),items:cart.map(i=>({id:i.id,name:i.name,price:i.price,qty:i.qty,emoji:i.emoji})),total,payment:pay,change,date:new Date().toLocaleString('ja-JP')};
+  showReceipt(pendingReceipt,'confirm');
+}
+// 戻る：何も記録せず、カートとお預かり金額はそのまま会計前の画面に戻る
+function backFromReceipt(){
+  pendingReceipt=null;
+  closeModal('receipt-modal');
+}
+// 確定：ここで売上と在庫に反映し、カートとお預かり金額を空にする
+let confirming=false;
+async function confirmCheckout(){
+  if(confirming||!pendingReceipt)return;
+  confirming=true;
+  const btn=document.getElementById('rec-confirm-btn');if(btn)btn.disabled=true;
   try{
-    const receipt={id:Date.now(),items:cart.map(i=>({id:i.id,name:i.name,price:i.price,qty:i.qty,emoji:i.emoji})),total,payment:pay,change,date:new Date().toLocaleString('ja-JP')};
+    const receipt=pendingReceipt;
+    receipt.id=Date.now();receipt.date=new Date().toLocaleString('ja-JP');
     await dbPut('sales',receipt);sales.unshift(receipt);
     for(const ci of cart){
       const p=products.find(x=>x.id===ci.id);if(!p)continue;
       p.stock-=ci.qty;p.sold=(p.sold||0)+ci.qty;await dbPut('products',p);
     }
     lastReceipt=receipt;
-    showReceipt(receipt);
+    pendingReceipt=null;
+    showReceipt(receipt,'done');
     cart=[];
     payReset();
     ['pay-main','pay-side'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
     document.querySelectorAll('.pay-preset').forEach(b=>b.classList.remove('on'));
     renderCart();renderProducts();flash('✅ 会計完了！');
   }catch(e){flash('❌ 会計エラー: '+e.message)}
+  finally{confirming=false;if(btn)btn.disabled=false}
 }
 // ══ レシートの設定（社名・連絡先）══
 const escHtml=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -960,7 +984,7 @@ function loadReceiptSettings(){
   updateReceiptPreview(cfg);
 }
 
-function showReceipt(r){
+function showReceipt(r,mode){
   const cfg=getReceiptCfg();
   document.getElementById('r-title').textContent=receiptTitleText(cfg);
   document.getElementById('r-contact').textContent=(cfg.contact||'').trim();
@@ -973,6 +997,9 @@ function showReceipt(r){
   document.getElementById('r-total').textContent=yen(r.total);
   document.getElementById('r-pay').textContent=yen(r.payment);
   document.getElementById('r-change').textContent=yen(r.change);
+  const isConfirm=mode==='confirm';
+  document.getElementById('rec-btns-confirm').style.display=isConfirm?'':'none';
+  document.getElementById('rec-btns-done').style.display=isConfirm?'none':'';
   document.getElementById('receipt-modal').classList.add('open');
 }
 // ══ 印刷（用紙サイズ対応）══
@@ -1547,7 +1574,7 @@ document.getElementById('backup-input').addEventListener('change',async function
 });
 
 // ══ バージョン（更新するたびに数字を上げます）══
-const APP_VERSION='1.1.13';
+const APP_VERSION='1.2.0';
 {const ve=document.getElementById('app-version');if(ve)ve.textContent='Ver. '+APP_VERSION}
 
 // ══ 全画面表示 ══
