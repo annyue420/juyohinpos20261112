@@ -543,7 +543,7 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
   <div id="mgmt-panel" style="display:none;margin-top:10px">
     <div class="tool-panel" style="border-color:#c0392b40">
       <div class="tool-panel-title" style="color:#e74c3c">⚠️ 売上履歴の全削除</div>
-      <div class="tool-note" style="margin-bottom:10px">全期間の売上記録を削除します。在庫数は変更されません。<br>この操作は取り消せません。</div>
+      <div class="tool-note" style="margin-bottom:10px">全期間の売上記録を削除し、各商品の販売数を0に戻します。在庫数は変更されません。<br>この操作は取り消せません。</div>
       <button id="reset-all-btn" style="width:100%;padding:14px;background:rgba(192,57,43,0.15);border:2px solid #c0392b;color:#e74c3c;border-radius:10px;font-size:16px;letter-spacing:2px;cursor:pointer;position:relative;overflow:hidden">
         <span id="reset-all-label">🗑️ 長押しで全削除</span>
         <div id="reset-all-progress" style="position:absolute;left:0;top:0;bottom:0;width:0%;background:rgba(192,57,43,0.35);transition:none"></div>
@@ -1394,12 +1394,13 @@ async function deleteSale(idStr){
 }
 
 async function resetAllSales(){
-  if(!sales.length){flash('売上記録はありません');return}
+  if(!sales.length&&!products.some(p=>p.sold)){flash('売上記録はありません');return}
   try{
     for(const r of sales) await dbDel('sales',r.id);
     sales=[];
-    renderSales();
-    flash('🗑️ 売上履歴をリセットしました');
+    for(const p of products)if(p.sold){p.sold=0;await dbPut('products',p)}
+    renderSales();renderInventory();
+    flash('🗑️ 売上履歴と販売数をリセットしました');
   }catch(e){flash('❌ エラー: '+e.message)}
 }
 
@@ -1482,8 +1483,9 @@ document.getElementById('csv-input').addEventListener('change',async function(e)
     const cols=parseRow(lines[i]);if(cols.every(c=>!c.trim()))continue;
     const name=cols[iName]?.trim(),price=parseInt(cols[iPrice]),stock=parseInt(cols[iStock]);
     if(!name||isNaN(price)||isNaN(stock))continue;
-    const csvId=iID>=0?parseInt(cols[iID]):NaN;
-    const existing=!isNaN(csvId)?products.find(p=>p.id===csvId):null;
+    // IDが普通の数字のときはIDで探す。Excelで「1.7978E+12」などに変わっていたら、商品名で探す
+    const idTxt=iID>=0?(cols[iID]||'').trim():'';
+    const existing=/^\d+$/.test(idTxt)?products.find(p=>p.id===Number(idTxt)):products.find(p=>p.name===name);
     if(existing){
       existing.name=name;existing.price=price;existing.stock=stock;
       if(iNo>=0)existing.no=normNo(cols[iNo]);
@@ -1574,7 +1576,7 @@ document.getElementById('backup-input').addEventListener('change',async function
 });
 
 // ══ バージョン（更新するたびに数字を上げます）══
-const APP_VERSION='1.2.0';
+const APP_VERSION='1.2.2';
 {const ve=document.getElementById('app-version');if(ve)ve.textContent='Ver. '+APP_VERSION}
 
 // ══ 全画面表示 ══
