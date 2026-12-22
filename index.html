@@ -813,7 +813,9 @@ function setCols(n,btn){
 
 // ══ Products ══
 function renderProducts(){
-  const list=currentCat==='all'?products:products.filter(p=>(p.category||'other')===currentCat);
+  // レジでは番号の順に並べる（番号のない商品は後ろに、元の並びのまま）
+  const byNo=(a,b)=>!a.no&&!b.no?0:!a.no?1:!b.no?-1:a.no.localeCompare(b.no,'ja',{numeric:true});
+  const list=(currentCat==='all'?products:products.filter(p=>(p.category||'other')===currentCat)).slice().sort(byNo);
   const grid=document.getElementById('product-grid');
   if(!list.length){grid.innerHTML='<div style="grid-column:1/-1;text-align:center;color:var(--border);padding:40px 0;font-size:16px">この分類の商品はありません</div>';return}
   grid.innerHTML='';
@@ -1459,8 +1461,8 @@ function dlCSV(filename,content){
   saveFileAs(blob,filename,'text/csv','CSV').then(saveResultMsg).catch(e=>flash('❌ 保存エラー: '+e.message));
 }
 function exportProductCSV(){
-  const rows=products.map(p=>[p.id,p.no||'',p.name,p.price,p.stock,CAT_LABELS[p.category||'other'],p.emoji,p.description,p.sold||0,p.vendor||''].map(esc).join(','));
-  dlCSV(`御守_在庫_${new Date().toLocaleDateString('ja-JP').replace(/\//g,'-')}.csv`,['ID,番号,商品名,価格,在庫数,カテゴリー,絵文字,説明,販売数,販売元',...rows].join('\r\n'));
+  const rows=products.map(p=>[p.id,p.no||'',p.name,p.price,p.stock,CAT_LABELS[p.category||'other'],p.emoji,p.description,p.sold||0,p.vendor||'',p.cost||''].map(esc).join(','));
+  dlCSV(`御守_在庫_${new Date().toLocaleDateString('ja-JP').replace(/\//g,'-')}.csv`,['ID,番号,商品名,価格,在庫数,カテゴリー,絵文字,説明,販売数,販売元,仕入れ値',...rows].join('\r\n'));
   
 }
 function exportSalesCSV(){
@@ -1476,7 +1478,7 @@ document.getElementById('csv-input').addEventListener('change',async function(e)
   function parseRow(line){const res=[];let cur='',inQ=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++}else inQ=!inQ}else if(c===','&&!inQ){res.push(cur);cur=''}else cur+=c}res.push(cur);return res}
   const headers=parseRow(lines[0]);
   const col=name=>headers.findIndex(h=>h.trim()===name);
-  const iID=col('ID'),iNo=col('番号'),iVendor=col('販売元'),iName=col('商品名'),iPrice=col('価格'),iStock=col('在庫数'),iEmoji=col('絵文字'),iDesc=col('説明'),iCat=col('カテゴリー');
+  const iID=col('ID'),iNo=col('番号'),iVendor=col('販売元'),iCost=col('仕入れ値'),iName=col('商品名'),iPrice=col('価格'),iStock=col('在庫数'),iEmoji=col('絵文字'),iDesc=col('説明'),iCat=col('カテゴリー');
   if(iName<0||iPrice<0||iStock<0){flash('❌ CSVの形式が正しくありません（必要な列：商品名, 価格, 在庫数）');this.value='';return}
   let updated=0,added=0;
   for(let i=1;i<lines.length;i++){
@@ -1490,13 +1492,14 @@ document.getElementById('csv-input').addEventListener('change',async function(e)
       existing.name=name;existing.price=price;existing.stock=stock;
       if(iNo>=0)existing.no=normNo(cols[iNo]);
       if(iVendor>=0)existing.vendor=(cols[iVendor]||'').trim();
+      if(iCost>=0)existing.cost=(cols[iCost]||'').trim();
       if(iEmoji>=0&&cols[iEmoji]?.trim())existing.emoji=cols[iEmoji].trim();
       if(iDesc>=0)existing.description=cols[iDesc]?.trim()||existing.description;
       if(iCat>=0){const catVal=Object.entries(CAT_LABELS).find(([k,v])=>v===cols[iCat]?.trim());if(catVal)existing.category=catVal[0]}
       await dbPut('products',existing);updated++;
     }else{
       const newId=Date.now()+i;
-      const np={id:newId,no:iNo>=0?normNo(cols[iNo]):'',vendor:iVendor>=0?(cols[iVendor]||'').trim():'',name,price,stock,color:COLORS[products.length%COLORS.length],emoji:(iEmoji>=0&&cols[iEmoji]?.trim())||'🎋',description:iDesc>=0?(cols[iDesc]?.trim()||''):'',category:'other',sold:0};
+      const np={id:newId,no:iNo>=0?normNo(cols[iNo]):'',vendor:iVendor>=0?(cols[iVendor]||'').trim():'',cost:iCost>=0?(cols[iCost]||'').trim():'',name,price,stock,color:COLORS[products.length%COLORS.length],emoji:(iEmoji>=0&&cols[iEmoji]?.trim())||'🎋',description:iDesc>=0?(cols[iDesc]?.trim()||''):'',category:'other',sold:0};
       await dbPut('products',np);products.push(np);added++;
     }
   }
@@ -1576,7 +1579,7 @@ document.getElementById('backup-input').addEventListener('change',async function
 });
 
 // ══ バージョン（更新するたびに数字を上げます）══
-const APP_VERSION='1.2.2';
+const APP_VERSION='1.2.4';
 {const ve=document.getElementById('app-version');if(ve)ve.textContent='Ver. '+APP_VERSION}
 
 // ══ 全画面表示 ══
