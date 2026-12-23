@@ -598,7 +598,8 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
       </div>
     </div>
     <div class="form-group"><label class="form-label">番号</label><input class="form-input" id="edit-no" inputmode="numeric" maxlength="6" placeholder="例：101（空欄なら表示なし）"></div>
-    <div class="form-group"><label class="form-label">商品名</label><input class="form-input" id="edit-name"></div>
+    <div class="form-group"><label class="form-label">商品名（1行目）</label><input class="form-input" id="edit-name"></div>
+    <div class="form-group"><label class="form-label">商品名（2行目・なくてもよい）</label><input class="form-input" id="edit-name2"></div>
     <div class="form-group"><label class="form-label">カテゴリー</label>
       <select class="form-input" id="edit-cat">
         <option value="ofuda">📜 お札</option><option value="omamori">🎋 御守</option>
@@ -629,7 +630,8 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
       </div>
     </div>
     <div class="form-group"><label class="form-label">番号</label><input class="form-input" id="add-no" inputmode="numeric" maxlength="6" placeholder="例：101（空欄なら表示なし）"></div>
-    <div class="form-group"><label class="form-label">商品名 *</label><input class="form-input" id="add-name"></div>
+    <div class="form-group"><label class="form-label">商品名（1行目） *</label><input class="form-input" id="add-name"></div>
+    <div class="form-group"><label class="form-label">商品名（2行目・なくてもよい）</label><input class="form-input" id="add-name2"></div>
     <div class="form-group"><label class="form-label">カテゴリー</label>
       <select class="form-input" id="add-cat">
         <option value="ofuda">📜 お札</option><option value="omamori">🎋 御守</option>
@@ -827,7 +829,7 @@ function renderProducts(){
     const imgHtml=photo?`<img class="product-card-img" src="${photo}" alt="${p.name}">`:`<div class="product-card-no-img"><div class="no-img-emoji">${p.emoji}</div><div class="no-img-text">写真なし</div></div>`;
     const div=document.createElement('div');
     div.className='product-card'+(p.stock===0?' out':'');
-    div.innerHTML=`${inCart?`<div class="card-qty" style="background:${p.color}">${inCart.qty}</div>`:''}${imgHtml}<div class="product-card-accent" style="background:${p.color}"></div><div class="product-card-body">${p.no?`<div class="product-no">No.${escHtml(p.no)}</div>`:(anyNo?'<div class="product-no">&nbsp;</div>':'')}<div class="product-name">${p.name}</div><div class="product-meta"><span class="product-price">${yen(p.price)}</span><span class="product-stock ${sc}">${p.stock===0?'在庫なし':'残'+p.stock+'個'}</span></div></div>`;
+    div.innerHTML=`${inCart?`<div class="card-qty" style="background:${p.color}">${inCart.qty}</div>`:''}${imgHtml}<div class="product-card-accent" style="background:${p.color}"></div><div class="product-card-body">${p.no?`<div class="product-no">No.${escHtml(p.no)}</div>`:(anyNo?'<div class="product-no">&nbsp;</div>':'')}<div class="product-name">${p.name}${p.name2?'<br>'+escHtml(p.name2):''}</div><div class="product-meta"><span class="product-price">${yen(p.price)}</span><span class="product-stock ${sc}">${p.stock===0?'在庫なし':'残'+p.stock+'個'}</span></div></div>`;
     if(p.stock>0) div.onclick=()=>addToCart(p.id);
     grid.appendChild(div);
   });
@@ -862,7 +864,7 @@ function cartItemsHtml(){
   return cart.map(item=>{
     const photo=getPhoto(item.id);
     const thumb=photo?`<img class="cart-thumb" src="${photo}">`:`<div class="cart-thumb-emoji">${item.emoji}</div>`;
-    return `<div class="cart-item">${thumb}<div class="cart-info"><div class="cart-name">${item.name}</div></div><div class="cart-row"><span class="cart-price">${yen(item.price)}</span><div class="qty-ctrl"><button class="qty-btn" onclick="updateCartQty(${item.id},-1)">−</button><span class="qty-num">${item.qty}</span><button class="qty-btn" onclick="updateCartQty(${item.id},1)">＋</button></div></div><button class="remove-btn" onclick="removeFromCart(${item.id})">✕</button></div>`;
+    return `<div class="cart-item">${thumb}<div class="cart-info"><div class="cart-name">${escHtml(fullName(item))}</div></div><div class="cart-row"><span class="cart-price">${yen(item.price)}</span><div class="qty-ctrl"><button class="qty-btn" onclick="updateCartQty(${item.id},-1)">−</button><span class="qty-num">${item.qty}</span><button class="qty-btn" onclick="updateCartQty(${item.id},1)">＋</button></div></div><button class="remove-btn" onclick="removeFromCart(${item.id})">✕</button></div>`;
   }).join('');
 }
 function renderCart(){
@@ -931,7 +933,7 @@ function checkout(){
   const pay=payMain||paySide;
   const total=cartTotal(),change=pay-total;
   if(!cart.length||change<0||!pay)return;
-  pendingReceipt={id:Date.now(),items:cart.map(i=>({id:i.id,name:i.name,price:i.price,qty:i.qty,emoji:i.emoji})),total,payment:pay,change,date:new Date().toLocaleString('ja-JP')};
+  pendingReceipt={id:Date.now(),items:cart.map(i=>({id:i.id,name:fullName(i),price:i.price,qty:i.qty,emoji:i.emoji})),total,payment:pay,change,date:new Date().toLocaleString('ja-JP')};
   showReceipt(pendingReceipt,'confirm');
 }
 // 戻る：何も記録せず、カートとお預かり金額はそのまま会計前の画面に戻る
@@ -1060,7 +1062,7 @@ function testPrint(){
 // ══ Inventory ══
 function renderInventory(){
   const q=document.getElementById('inv-search').value;
-  const filtered=products.filter(p=>p.name.includes(q)||p.description.includes(q));
+  const filtered=products.filter(p=>fullName(p).includes(q)||p.description.includes(q));
   const totalStock=products.reduce((s,p)=>s+p.stock,0);
   document.getElementById('inv-summary').innerHTML=[
     {icon:'⛩️',val:products.length+'種',label:'商品数'},
@@ -1077,7 +1079,7 @@ function renderInventory(){
       <div class="drag-handle">☰</div>
       <div class="inv-img-wrap" onclick="openEditModal(${p.id})">${imgHtml}<div class="photo-overlay">📷</div></div>
       <div class="inv-content">
-        ${p.no?`<div class="inv-no">No.${escHtml(p.no)}</div>`:''}<div class="inv-name">${p.name}<button class="price-hist-btn" onclick="openPriceHist(${p.id})">履歴</button></div>
+        ${p.no?`<div class="inv-no">No.${escHtml(p.no)}</div>`:''}<div class="inv-name">${escHtml(fullName(p))}<button class="price-hist-btn" onclick="openPriceHist(${p.id})">履歴</button></div>
         <div class="inv-meta">${CAT_LABELS[p.category||'other']} ／ ${p.description}</div>
         <div class="inv-price-row">${yen(p.price)}　販売: ${p.sold||0}個</div>
         <div class="inv-bottom">
@@ -1198,7 +1200,7 @@ async function adjStock(id,delta){
 }
 async function deleteProduct(id){
   const p=products.find(x=>x.id===id);
-  const ok=await myConfirm((p?p.name:'この商品')+'\nを削除しますか？');
+  const ok=await myConfirm((p?fullName(p):'この商品')+'\nを削除しますか？');
   if(!ok)return;
   try{
     products=products.filter(p=>p.id!==id);
@@ -1207,6 +1209,7 @@ async function deleteProduct(id){
   }catch(e){flash('❌ 削除エラー: '+e.message)}
 }
 // 商品番号：全角数字は半角にそろえ、前後の空白を除く／ほかの商品と重なっていれば、その商品名を返す
+const fullName=p=>p.name+(p.name2?' '+p.name2:'');
 const normNo=v=>String(v||'').trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
 const dupNoOwner=(no,exceptId)=>no?products.find(x=>x.id!==exceptId&&(x.no||'')===no):null;
 function openEditModal(id){
@@ -1216,6 +1219,7 @@ function openEditModal(id){
   pendingPhoto.edit=undefined;
   document.getElementById('edit-no').value=p.no||'';
   document.getElementById('edit-name').value=p.name;
+  document.getElementById('edit-name2').value=p.name2||'';
   document.getElementById('edit-cat').value=p.category||'omamori';
   document.getElementById('edit-price').value=p.price;
   document.getElementById('edit-stock').value=p.stock;
@@ -1236,12 +1240,12 @@ async function saveEdit(){
   }
   try{
     if(p.price!==newPrice){
-      await dbPut('priceHistory',{productId:editingId,productName:p.name,oldPrice:p.price,newPrice,date:new Date().toLocaleString('ja-JP')});
+      await dbPut('priceHistory',{productId:editingId,productName:fullName(p),oldPrice:p.price,newPrice,date:new Date().toLocaleString('ja-JP')});
     }
     const no=normNo(document.getElementById('edit-no').value);
     const dup=dupNoOwner(no,editingId);
     p.no=no;
-    p.name=name;
+    p.name=name;p.name2=document.getElementById('edit-name2').value.trim();
     p.category=document.getElementById('edit-cat').value;
     p.price=newPrice;
     p.stock=newStock;
@@ -1249,13 +1253,13 @@ async function saveEdit(){
     p.description=document.getElementById('edit-desc').value.trim();
     await dbPut('products',p);
     if(pendingPhoto.edit!==undefined) await savePhoto(editingId,pendingPhoto.edit);
-    closeModal('edit-modal');renderInventory();renderProducts();flash(dup?`✅ 更新しました（⚠ 番号${no}は「${dup.name}」とも重なっています）`:'✅ 更新しました');
+    closeModal('edit-modal');renderInventory();renderProducts();flash(dup?`✅ 更新しました（⚠ 番号${no}は「${fullName(dup)}」とも重なっています）`:'✅ 更新しました');
   }catch(e){flash('❌ 更新エラー: '+e.message)}
 }
 function openAddModal(){
   pendingPhoto.add=undefined;
   document.getElementById('add-photo-box').innerHTML='📷';
-  ['add-no','add-name','add-price','add-stock','add-desc'].forEach(id=>document.getElementById(id).value='');
+  ['add-no','add-name','add-name2','add-price','add-stock','add-desc'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('add-emoji').value='🎋';
   document.getElementById('add-modal').classList.add('open');
 }
@@ -1270,17 +1274,17 @@ async function addProduct(){
     const id=Date.now();
     const no=normNo(document.getElementById('add-no').value);
     const dup=dupNoOwner(no,id);
-    const p={id,no,name,price,stock,category:document.getElementById('add-cat').value,color:COLORS[products.length%COLORS.length],emoji:document.getElementById('add-emoji').value||'🎋',description:document.getElementById('add-desc').value.trim(),sold:0};
+    const p={id,no,name,name2:document.getElementById('add-name2').value.trim(),price,stock,category:document.getElementById('add-cat').value,color:COLORS[products.length%COLORS.length],emoji:document.getElementById('add-emoji').value||'🎋',description:document.getElementById('add-desc').value.trim(),sold:0};
     await dbPut('products',p);
     if(pendingPhoto.add) await savePhoto(id,pendingPhoto.add);
     products.push(p);
-    closeModal('add-modal');renderInventory();renderProducts();flash(dup?`✅ 追加しました（⚠ 番号${no}は「${dup.name}」とも重なっています）`:'✅ 追加しました');
+    closeModal('add-modal');renderInventory();renderProducts();flash(dup?`✅ 追加しました（⚠ 番号${no}は「${fullName(dup)}」とも重なっています）`:'✅ 追加しました');
   }catch(e){flash('❌ 追加エラー: '+e.message)}
 }
 async function openPriceHist(id){
   try{
     const p=products.find(x=>x.id===id);
-    document.getElementById('hist-product-name').textContent=p?p.name:'';
+    document.getElementById('hist-product-name').textContent=p?fullName(p):'';
     const all=await dbAll('priceHistory');
     const hist=all.filter(h=>h.productId===id).reverse();
     document.getElementById('hist-list').innerHTML=hist.length===0
@@ -1462,8 +1466,8 @@ function dlCSV(filename,content){
   saveFileAs(blob,filename,'text/csv','CSV').then(saveResultMsg).catch(e=>flash('❌ 保存エラー: '+e.message));
 }
 function exportProductCSV(){
-  const rows=products.map(p=>[p.id,p.no||'',p.name,p.price,p.stock,CAT_LABELS[p.category||'other'],p.emoji,p.description,p.sold||0,p.vendor||'',p.cost||''].map(esc).join(','));
-  dlCSV(`御守_在庫_${new Date().toLocaleDateString('ja-JP').replace(/\//g,'-')}.csv`,['ID,番号,商品名,価格,在庫数,カテゴリー,絵文字,説明,販売数,販売元,仕入れ値',...rows].join('\r\n'));
+  const rows=products.map(p=>[p.id,p.no||'',p.name,p.name2||'',p.price,p.stock,CAT_LABELS[p.category||'other'],p.emoji,p.description,p.sold||0,p.vendor||'',p.cost||''].map(esc).join(','));
+  dlCSV(`御守_在庫_${new Date().toLocaleDateString('ja-JP').replace(/\//g,'-')}.csv`,['ID,番号,商品名,商品名2行目,価格,在庫数,カテゴリー,絵文字,説明,販売数,販売元,仕入れ値',...rows].join('\r\n'));
   
 }
 function exportSalesCSV(){
@@ -1479,7 +1483,7 @@ document.getElementById('csv-input').addEventListener('change',async function(e)
   function parseRow(line){const res=[];let cur='',inQ=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++}else inQ=!inQ}else if(c===','&&!inQ){res.push(cur);cur=''}else cur+=c}res.push(cur);return res}
   const headers=parseRow(lines[0]);
   const col=name=>headers.findIndex(h=>h.trim()===name);
-  const iID=col('ID'),iNo=col('番号'),iVendor=col('販売元'),iCost=col('仕入れ値'),iName=col('商品名'),iPrice=col('価格'),iStock=col('在庫数'),iEmoji=col('絵文字'),iDesc=col('説明'),iCat=col('カテゴリー');
+  const iID=col('ID'),iNo=col('番号'),iName2=col('商品名2行目'),iVendor=col('販売元'),iCost=col('仕入れ値'),iName=col('商品名'),iPrice=col('価格'),iStock=col('在庫数'),iEmoji=col('絵文字'),iDesc=col('説明'),iCat=col('カテゴリー');
   if(iName<0||iPrice<0||iStock<0){flash('❌ CSVの形式が正しくありません（必要な列：商品名, 価格, 在庫数）');this.value='';return}
   let updated=0,added=0;
   for(let i=1;i<lines.length;i++){
@@ -1488,9 +1492,12 @@ document.getElementById('csv-input').addEventListener('change',async function(e)
     if(!name||isNaN(price)||isNaN(stock))continue;
     // IDが普通の数字のときはIDで探す。Excelで「1.7978E+12」などに変わっていたら、商品名で探す
     const idTxt=iID>=0?(cols[iID]||'').trim():'';
-    const existing=/^\d+$/.test(idTxt)?products.find(p=>p.id===Number(idTxt)):products.find(p=>p.name===name);
+    const name2=iName2>=0?(cols[iName2]||'').trim():null; // 2行目の列がなければ null（変更しない）
+    const sameName=p=>p.name===name&&(name2===null||(p.name2||'')===name2);
+    const existing=/^\d+$/.test(idTxt)?products.find(p=>p.id===Number(idTxt)):products.find(sameName);
     if(existing){
       existing.name=name;existing.price=price;existing.stock=stock;
+      if(name2!==null)existing.name2=name2;
       if(iNo>=0)existing.no=normNo(cols[iNo]);
       if(iVendor>=0)existing.vendor=(cols[iVendor]||'').trim();
       if(iCost>=0)existing.cost=(cols[iCost]||'').trim();
@@ -1500,7 +1507,7 @@ document.getElementById('csv-input').addEventListener('change',async function(e)
       await dbPut('products',existing);updated++;
     }else{
       const newId=Date.now()+i;
-      const np={id:newId,no:iNo>=0?normNo(cols[iNo]):'',vendor:iVendor>=0?(cols[iVendor]||'').trim():'',cost:iCost>=0?(cols[iCost]||'').trim():'',name,price,stock,color:COLORS[products.length%COLORS.length],emoji:(iEmoji>=0&&cols[iEmoji]?.trim())||'🎋',description:iDesc>=0?(cols[iDesc]?.trim()||''):'',category:'other',sold:0};
+      const np={id:newId,no:iNo>=0?normNo(cols[iNo]):'',name2:name2||'',vendor:iVendor>=0?(cols[iVendor]||'').trim():'',cost:iCost>=0?(cols[iCost]||'').trim():'',name,price,stock,color:COLORS[products.length%COLORS.length],emoji:(iEmoji>=0&&cols[iEmoji]?.trim())||'🎋',description:iDesc>=0?(cols[iDesc]?.trim()||''):'',category:'other',sold:0};
       await dbPut('products',np);products.push(np);added++;
     }
   }
@@ -1580,7 +1587,7 @@ document.getElementById('backup-input').addEventListener('change',async function
 });
 
 // ══ バージョン（更新するたびに数字を上げます）══
-const APP_VERSION='1.2.5';
+const APP_VERSION='1.3.0';
 {const ve=document.getElementById('app-version');if(ve)ve.textContent='Ver. '+APP_VERSION}
 
 // ══ 全画面表示 ══
