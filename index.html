@@ -781,7 +781,9 @@ let viewReceipt=null,currentCat='all',salesFilter='all',graphMode='daily',sortOr
 async function init(){
   db=await openDB();
   let rows=await dbAll('products');
-  if(!rows.length){for(const p of DEFAULT_PRODUCTS) await dbPut('products',p);rows=[...DEFAULT_PRODUCTS];}
+  // 初期商品は、はじめて使うとき（商品も売上もなく、一度も起動していない）だけ登録する
+  if(!rows.length&&!localStorage.getItem('op_seeded')&&!(await dbAll('sales')).length){for(const p of DEFAULT_PRODUCTS) await dbPut('products',p);rows=[...DEFAULT_PRODUCTS];}
+  localStorage.setItem('op_seeded','1');
   products=rows;
   try{const s=JSON.parse(localStorage.getItem('op_sort')||'[]');sortOrder=s.length?s:products.map(p=>p.id)}catch(e){sortOrder=products.map(p=>p.id)}
   applySortOrder();
@@ -1656,7 +1658,13 @@ document.getElementById('csv-input').addEventListener('change',async function(e)
   const col=name=>headers.findIndex(h=>h.trim()===name);
   const iID=col('ID'),iCode=col('商品コード'),iNo=col('番号'),iName2=col('商品名2行目'),iVendor=col('販売元'),iCost=col('仕入れ値'),iName=col('商品名'),iPrice=col('価格'),iStock=col('在庫数'),iEmoji=col('絵文字'),iDesc=col('説明'),iCat=col('カテゴリー');
   if(iName<0||iPrice<0||iStock<0){flash('❌ CSVの形式が正しくありません（必要な列：商品名, 価格, 在庫数）');this.value='';return}
-  let updated=0,added=0,brokenNew=0;
+  const rowId=cols=>{const a=iID>=0?(cols[iID]||'').trim():'',c=iCode>=0?(cols[iCode]||'').trim():'';return /^P\d+$/i.test(c)?Number(c.slice(1)):(/^\d+$/.test(a)?Number(a):NaN)};
+  // IDや商品コードが書いてあるのに、アプリにない行（削除した商品が、古いCSVに残っている場合など）
+  const unknown=[];
+  for(let i=1;i<lines.length;i++){const c=parseRow(lines[i]);const n=c[iName]?.trim();if(!n||isNaN(parseInt(c[iPrice]))||isNaN(parseInt(c[iStock])))continue;const id=rowId(c);if(!isNaN(id)&&!products.some(p=>p.id===id))unknown.push(n)}
+  let addUnknown=true;
+  if(unknown.length)addUnknown=await myConfirm('アプリにない商品の行が'+unknown.length+'件あります（削除した商品かもしれません）：\n'+unknown.slice(0,5).join('、')+(unknown.length>5?' ほか':'')+'\n\nこれらも新しい商品として追加しますか？\n追加する → OK ／ 追加しない → キャンセル');
+  let updated=0,added=0,brokenNew=0,skipped=0;
   for(let i=1;i<lines.length;i++){
     const cols=parseRow(lines[i]);if(cols.every(c=>!c.trim()))continue;
     const name=cols[iName]?.trim(),price=parseInt(cols[iPrice]),stock=parseInt(cols[iStock]);
@@ -1665,13 +1673,14 @@ document.getElementById('csv-input').addEventListener('change',async function(e)
     // 商品の探し方：①商品コード（P＋ID）→ ②ID（数字）→ ③商品名 → ④番号（IDが壊れている行だけ）
     const idTxt=iID>=0?(cols[iID]||'').trim():'';
     const codeTxt=iCode>=0?(cols[iCode]||'').trim():'';
-    const idNum=/^P\d+$/i.test(codeTxt)?Number(codeTxt.slice(1)):(/^\d+$/.test(idTxt)?Number(idTxt):NaN);
+    const idNum=rowId(cols);
     const name2=iName2>=0?(cols[iName2]||'').trim():null; // 2行目の列がなければ null（変更しない）
     const sameName=p=>p.name===name&&(name2===null||(p.name2||'')===name2);
     const broken=isNaN(idNum)&&(idTxt!==''||codeTxt!=='');   // IDや商品コードが書いてあるのに読めない（Excelで「1.79829E+12」に変わった等）
     const noKey=iNo>=0?normNo(cols[iNo]):'';
     const byNo=broken&&noKey?products.filter(p=>p.no===noKey):[];
     const existing=!isNaN(idNum)?products.find(p=>p.id===idNum):(products.find(sameName)||(byNo.length===1?byNo[0]:null));
+    if(!existing&&!isNaN(idNum)&&!addUnknown){skipped++;continue}
     if(existing){
       existing.name=name;existing.price=price;existing.stock=stock;
       if(name2!==null)existing.name2=name2;
@@ -1690,7 +1699,7 @@ document.getElementById('csv-input').addEventListener('change',async function(e)
   }
   const cnt={};products.forEach(p=>{if(p.no)cnt[p.no]=(cnt[p.no]||0)+1});
   const dups=Object.keys(cnt).filter(k=>cnt[k]>1);
-  renderInventory();renderProducts();flash(`✅ 更新${updated}件 ／ 追加${added}件`+(brokenNew?`（⚠ IDが読めない行を新しい商品として追加：${brokenNew}件。同じ商品が重なっていないか確認してください）`:'')+(dups.length?`（⚠ 番号が重なっています：${dups.slice(0,3).join('、')}${dups.length>3?' ほか':''}）`:''));this.value='';
+  renderInventory();renderProducts();flash(`✅ 更新${updated}件 ／ 追加${added}件`+(skipped?`（追加しなかった行：${skipped}件）`:'')+(brokenNew?`（⚠ IDが読めない行を新しい商品として追加：${brokenNew}件。同じ商品が重なっていないか確認してください）`:'')+(dups.length?`（⚠ 番号が重なっています：${dups.slice(0,3).join('、')}${dups.length>3?' ほか':''}）`:''));this.value='';
 });
 
 // ══ Backup ══
@@ -1765,7 +1774,7 @@ document.getElementById('backup-input').addEventListener('change',async function
 });
 
 // ══ バージョン（更新するたびに数字を上げます）══
-const APP_VERSION='1.4.2';
+const APP_VERSION='1.4.3';
 {const ve=document.getElementById('app-version');if(ve)ve.textContent='Ver. '+APP_VERSION}
 
 // ══ 全画面表示 ══
