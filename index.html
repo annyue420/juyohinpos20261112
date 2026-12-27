@@ -930,7 +930,9 @@ function removeFromCart(id){cart=cart.filter(c=>c.id!==id);renderCart();renderPr
 function clearCart(){cart=[];renderCart();renderProducts()}
 function setCartOpen(open){
   cartOpen=open;
-  document.getElementById('cart-panel').classList.toggle('collapsed',!open);
+  const panel=document.getElementById('cart-panel');
+  panel.classList.toggle('collapsed',!open);
+  panel.scrollTop=0; // 会計ボタンまで下にスクロールしたままだと、閉じたときに「会計へ」の帯が見えなくなるため、いつも先頭に戻す
   const pill=document.getElementById('cart-pill');if(pill)pill.textContent=open?'閉じる ▼':'会計へ ▲';
 }
 function toggleCart(){setCartOpen(!cartOpen)}
@@ -1774,7 +1776,7 @@ document.getElementById('backup-input').addEventListener('change',async function
 });
 
 // ══ バージョン（更新するたびに数字を上げます）══
-const APP_VERSION='1.4.3';
+const APP_VERSION='1.4.4';
 {const ve=document.getElementById('app-version');if(ve)ve.textContent='Ver. '+APP_VERSION}
 
 // ══ 全画面表示 ══
