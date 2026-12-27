@@ -205,17 +205,23 @@ button,input,select{font-family:inherit}
 .price-hist-btn{font-size:12px;color:#7ec8e3;background:transparent;border:1px solid #2980b940;border-radius:4px;padding:2px 6px;cursor:pointer;flex-shrink:0}
 .inv-meta{font-size:13px;color:var(--muted);margin:2px 0 4px}
 .inv-price-row{font-size:14px;color:var(--gold2)}
-.inv-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.inv-bottom{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 8px;margin-top:8px}
 .inv-stock-ctrl{display:flex;align-items:center;gap:6px}
 .inv-s-btn{width:26px;height:26px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:18px;cursor:pointer}
 .inv-stock-num{font-size:22px;font-weight:700;min-width:24px;text-align:center}
-.inv-actions{display:flex;gap:6px}
+.inv-actions{display:flex;gap:6px;margin-left:auto}.inv-actions button{white-space:nowrap}
 .edit-btn{padding:5px 10px;border:1px solid var(--border);background:transparent;color:var(--gold2);border-radius:6px;font-size:13px;cursor:pointer}
 .del-btn{padding:5px 10px;border:1px solid var(--red2);background:transparent;color:var(--red2);border-radius:6px;font-size:13px;cursor:pointer}
 
 /* SALES */
 #sales-page{padding:14px;padding-bottom:40px}
 .sales-filter-row{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.free-card{background:transparent;border:2px dashed rgba(200,150,60,0.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:110px;color:var(--gold2);text-align:center;padding:10px 6px}
+.free-card b{font-size:18px}.free-card small{font-size:12px;color:var(--muted)}
+.stockin-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border2);font-size:16px;color:var(--text)}
+.stockin-row small{color:var(--muted);display:block;font-size:12px;margin-top:2px}
+.cl-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border2);font-size:17px;color:var(--text)}
+.form-input.cl-input{width:150px;text-align:right;padding:8px 10px}
 .filter-btn{padding:7px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:14px;cursor:pointer}
 .filter-btn.active{background:var(--red);border-color:var(--red2);color:#fff}
 .custom-dates{display:flex;gap:6px;margin-bottom:10px}
@@ -245,8 +251,9 @@ button,input,select{font-family:inherit}
 .rank-bar{height:5px;border-radius:3px;background:var(--gold)}
 .rank-amount{font-size:16px;font-weight:700;color:var(--gold);min-width:58px;text-align:right;flex-shrink:0}
 .sale-card{background:var(--panel);border:1px solid var(--border2);border-radius:12px;padding:12px;margin-bottom:8px}
-.sale-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
-.sale-date{font-size:13px;color:var(--muted)}.sale-total{font-size:20px;font-weight:700;color:var(--gold)}
+.sale-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-bottom:7px}
+.sale-btns{display:flex;margin-left:auto;white-space:nowrap}.sale-btns button{white-space:nowrap}
+.sale-date{font-size:13px;color:var(--muted);white-space:nowrap}.sale-total{font-size:20px;font-weight:700;color:var(--gold)}
 .sale-items{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:5px;align-items:center}
 .sale-item-img{width:30px;height:30px;border-radius:5px;object-fit:cover}
 .sale-tag{font-size:13px;padding:3px 8px;background:rgba(80,30,0,0.35);border-radius:20px;color:var(--gold2)}
@@ -490,8 +497,9 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
     </div>
     <div class="tool-btn-row">
       <button class="tool-btn tb-gold" onclick="exportSalesCSV()">⬇ 売上CSV書出し</button>
+      <button class="tool-btn tb-gold" onclick="exportStockInCSV()">⬇ 入荷履歴CSV書出し</button>
     </div>
-    <div class="tool-note">・在庫CSV：ID, 商品名, 価格, 在庫数, カテゴリー, 絵文字, 説明<br>・IDが一致する行は上書き更新、新IDは新規追加</div>
+    <div class="tool-note">・在庫CSV：ID, 番号, 商品名, 商品名2行目, 価格, 在庫数, カテゴリー, 絵文字, 説明, 販売数, 販売元, 仕入れ値<br>・売上CSV：1商品1行（会計No, 日時, 番号, 商品名, 単価, 個数, 小計, 販売元, 仕入れ値）<br>・IDが一致する行は上書き更新、新IDは新規追加</div>
   </div>
   <div class="tool-panel">
     <div class="tool-panel-title">📖 使い方</div>
@@ -516,6 +524,7 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
     <button class="filter-btn" onclick="setFilter('week',this)">今週</button>
     <button class="filter-btn" onclick="setFilter('month',this)">今月</button>
     <button class="filter-btn" onclick="setFilter('custom',this)">期間指定</button>
+    <button class="filter-btn" style="border-color:var(--gold2);color:var(--gold2)" onclick="openClosing()">📋 締め</button>
   </div>
   <div class="custom-dates" id="custom-date-row" style="display:none">
     <input type="date" class="date-input" id="date-from" onchange="renderSales()">
@@ -657,6 +666,48 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
   </div>
 </div>
 
+<!-- FREE AMOUNT MODAL -->
+<div class="modal-overlay" id="free-modal">
+  <div class="modal">
+    <div class="modal-title" style="color:#5dba6b">✏️ 自由金額</div>
+    <div class="form-group"><label class="form-label">品名（空欄なら「自由金額」）</label><input class="form-input" id="free-name" maxlength="30"></div>
+    <div class="form-group"><label class="form-label">金額（円）*</label><input class="form-input" type="number" inputmode="numeric" id="free-price"></div>
+    <div class="modal-btns"><button class="btn-save" style="background:#2d5a1b" onclick="addFreeItem()">カートに入れる</button><button class="btn-cancel" onclick="closeModal('free-modal')">キャンセル</button></div>
+  </div>
+</div>
+
+<!-- STOCK-IN MODAL -->
+<div class="modal-overlay" id="stockin-modal">
+  <div class="modal">
+    <div class="modal-title" style="color:#7ec8e3">📦 入荷の記録</div>
+    <div id="si-name" style="font-size:17px;color:var(--gold2);margin-bottom:14px"></div>
+    <div class="form-group"><label class="form-label">入荷数 *</label><input class="form-input" type="number" inputmode="numeric" id="si-qty"></div>
+    <div class="form-group"><label class="form-label">仕入れ値（1個あたり・なくてもよい）</label><input class="form-input" id="si-cost" inputmode="numeric"></div>
+    <div class="form-group"><label class="form-label">メモ（なくてもよい）</label><input class="form-input" id="si-memo" maxlength="40"></div>
+    <div class="modal-btns"><button class="btn-save" style="background:#1f5f8b" onclick="saveStockIn()">入荷する</button><button class="btn-cancel" onclick="closeModal('stockin-modal')">キャンセル</button></div>
+    <div style="font-size:15px;color:var(--gold2);margin:18px 0 4px">入荷の履歴</div>
+    <div id="si-list"></div>
+  </div>
+</div>
+
+<!-- CLOSING MODAL -->
+<div class="modal-overlay" id="closing-modal">
+  <div class="modal">
+    <div class="modal-title">📋 売上の締め</div>
+    <div class="form-group"><label class="form-label">日付</label><input class="form-input" type="date" id="cl-date" onchange="renderClosing()"></div>
+    <div class="summary-cards" id="cl-cards"></div>
+    <div style="font-size:15px;color:var(--gold2);margin:14px 0 4px">商品別</div>
+    <div id="cl-items"></div>
+    <div style="font-size:15px;color:var(--gold2);margin:16px 0 4px">💴 現金の確認（すべて現金で会計した前提です）</div>
+    <div class="cl-row"><span>つり銭の準備金</span><input class="form-input cl-input" id="cl-float" type="number" inputmode="numeric" oninput="calcCash()"></div>
+    <div class="cl-row"><span>この日の売上</span><b id="cl-sales">¥0</b></div>
+    <div class="cl-row"><span>あるはずの現金</span><b id="cl-expect">¥0</b></div>
+    <div class="cl-row"><span>実際の現金</span><input class="form-input cl-input" id="cl-actual" type="number" inputmode="numeric" oninput="calcCash()"></div>
+    <div class="cl-row"><span>過不足</span><b id="cl-diff">—</b></div>
+    <div class="modal-btns"><button class="btn-cancel" style="width:100%" onclick="closeModal('closing-modal')">閉じる</button></div>
+  </div>
+</div>
+
 <!-- RECEIPT MODAL -->
 <div class="modal-overlay" id="receipt-modal">
   <div class="modal">
@@ -677,6 +728,10 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
       <button class="rec-close rec-next" onclick="closeModal('receipt-modal')"><b>次へ ▶</b></button>
       <button class="rec-close" style="background:#555;margin-top:8px;padding:13px;font-size:17px" onclick="cancelLastReceipt()">↩️ この会計を取り消す</button>
       <button class="rec-print" onclick="printReceipt()">🖨️ 印刷</button>
+    </div>
+    <div id="rec-btns-view" style="display:none">
+      <button class="rec-print" style="margin-top:14px" onclick="printReceipt(viewReceipt)">🖨️ 印刷</button>
+      <button class="rec-close" style="background:#555;margin-top:8px;padding:13px;font-size:17px" onclick="closeModal('receipt-modal')">閉じる</button>
     </div>
   </div>
 </div>
@@ -702,6 +757,7 @@ function openDB(){
 const txs=(store,mode='readonly')=>db.transaction(store,mode).objectStore(store);
 const dbAll=(s)=>new Promise((res,rej)=>{const r=txs(s).getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const dbPut=(s,o)=>new Promise((res,rej)=>{const r=txs(s,'readwrite').put(o);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const dbClear=(s)=>new Promise((res,rej)=>{const r=txs(s,'readwrite').clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error)});
 const dbDel=(s,k)=>new Promise((res,rej)=>{const r=txs(s,'readwrite').delete(k);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)});
 
 // ══ State ══
@@ -719,7 +775,7 @@ const DEFAULT_PRODUCTS=[
 ];
 let products=[],photoCache={},sales=[],cart=[];
 let cartOpen=false,editingId=null,photoTarget=null,pendingPhoto={edit:undefined,add:undefined};
-let currentCat='all',salesFilter='all',graphMode='daily',sortOrder=[],lastReceipt=null,pendingReceipt=null;
+let viewReceipt=null,currentCat='all',salesFilter='all',graphMode='daily',sortOrder=[],lastReceipt=null,pendingReceipt=null;
 
 // ══ Init ══
 async function init(){
@@ -820,7 +876,8 @@ function renderProducts(){
   const list=(currentCat==='all'?products:products.filter(p=>(p.category||'other')===currentCat)).slice().sort(byNo);
   const anyNo=list.some(p=>p.no); // 番号のある商品が1つでもあれば、番号のない商品も同じ高さの空きを取る
   const grid=document.getElementById('product-grid');
-  if(!list.length){grid.innerHTML='<div style="grid-column:1/-1;text-align:center;color:var(--border);padding:40px 0;font-size:16px">この分類の商品はありません</div>';return}
+  const addFreeCard=()=>{const fc=document.createElement('div');fc.className='product-card free-card';fc.innerHTML='<div style="font-size:30px">✏️</div><b>自由金額</b><small>金額を入力</small>';fc.onclick=openFreeModal;grid.appendChild(fc)};
+  if(!list.length){grid.innerHTML='<div style="grid-column:1/-1;text-align:center;color:var(--border);padding:40px 0;font-size:16px">この分類の商品はありません</div>';addFreeCard();return}
   grid.innerHTML='';
   list.forEach(p=>{
     const inCart=cart.find(c=>c.id===p.id);
@@ -833,6 +890,22 @@ function renderProducts(){
     if(p.stock>0) div.onclick=()=>addToCart(p.id);
     grid.appendChild(div);
   });
+  addFreeCard();
+}
+// ══ 自由金額（商品にない品を、品名と金額だけでカートに入れる。在庫は動かさない）══
+function openFreeModal(){
+  document.getElementById('free-name').value='';document.getElementById('free-price').value='';
+  document.getElementById('free-modal').classList.add('open');
+}
+function addFreeItem(){
+  const name=document.getElementById('free-name').value.trim()||'自由金額';
+  const price=parseInt(document.getElementById('free-price').value);
+  if(isNaN(price)||price<=0){flash('❌ 金額を入れてください');return}
+  let h=0;for(const ch of name+'|'+price)h=(h*31+ch.charCodeAt(0))>>>0;
+  const id=-(100000+h%900000000); // 同じ品名・金額なら同じ番号 → カートで1行にまとまる（マイナスは商品IDと重ならない印）
+  const ex=cart.find(c=>c.id===id);
+  if(ex)ex.qty++;else cart.push({id,name,name2:'',price,emoji:'✏️',free:true,qty:1});
+  closeModal('free-modal');renderCart();flash('✅ カートに入れました');
 }
 
 // ══ Cart ══
@@ -933,7 +1006,7 @@ function checkout(){
   const pay=payMain||paySide;
   const total=cartTotal(),change=pay-total;
   if(!cart.length||change<0||!pay)return;
-  pendingReceipt={id:Date.now(),items:cart.map(i=>({id:i.id,name:fullName(i),price:i.price,qty:i.qty,emoji:i.emoji})),total,payment:pay,change,date:new Date().toLocaleString('ja-JP')};
+  pendingReceipt={id:Date.now(),items:cart.map(i=>({id:i.id,name:fullName(i),price:i.price,qty:i.qty,emoji:i.emoji,no:i.no||'',vendor:i.vendor||'',cost:i.cost||''})),total,payment:pay,change,date:new Date().toLocaleString('ja-JP')};
   showReceipt(pendingReceipt,'confirm');
 }
 // 戻る：何も記録せず、カートとお預かり金額はそのまま会計前の画面に戻る
@@ -997,14 +1070,14 @@ function showReceipt(r,mode){
   document.getElementById('r-items').innerHTML=r.items.map(i=>{
     const photo=getPhoto(i.id);
     const thumb=photo?`<img src="${photo}" style="width:44px;height:44px;border-radius:6px;object-fit:cover;flex-shrink:0">`:`<span>${i.emoji}</span>`;
-    return `<div class="rec-item">${thumb}<span class="rec-item-name">${i.name} ×${i.qty}</span><span>${yen(i.price*i.qty)}</span></div>`;
+    return `<div class="rec-item">${thumb}<span class="rec-item-name">${escHtml(i.name)} ×${i.qty}</span><span>${yen(i.price*i.qty)}</span></div>`;
   }).join('');
   document.getElementById('r-total').textContent=yen(r.total);
   document.getElementById('r-pay').textContent=yen(r.payment);
   document.getElementById('r-change').textContent=yen(r.change);
-  const isConfirm=mode==='confirm';
-  document.getElementById('rec-btns-confirm').style.display=isConfirm?'':'none';
-  document.getElementById('rec-btns-done').style.display=isConfirm?'none':'';
+  document.getElementById('rec-btns-confirm').style.display=mode==='confirm'?'':'none';
+  document.getElementById('rec-btns-done').style.display=(mode==='confirm'||mode==='view')?'none':'';
+  document.getElementById('rec-btns-view').style.display=mode==='view'?'':'none';
   document.getElementById('receipt-modal').classList.add('open');
 }
 // ══ 印刷（用紙サイズ対応）══
@@ -1088,7 +1161,7 @@ function renderInventory(){
             <span class="inv-stock-num" style="color:${p.stock===0?'#e74c3c':p.stock<=5?'#f39c12':'var(--green)'}">${p.stock}</span>
             <button class="inv-s-btn" onclick="adjStock(${p.id},1)">＋</button>
           </div>
-          <div class="inv-actions"><button class="edit-btn" onclick="openEditModal(${p.id})">編集</button><button class="del-btn" onclick="deleteProduct(${p.id})">削除</button></div>
+          <div class="inv-actions"><button class="edit-btn" style="color:#7ec8e3;border-color:#2980b9" onclick="openStockIn(${p.id})">入荷</button><button class="edit-btn" onclick="openEditModal(${p.id})">編集</button><button class="del-btn" onclick="deleteProduct(${p.id})">削除</button></div>
         </div>
       </div>
     </div>`;
@@ -1181,6 +1254,53 @@ function setupDragSort(){
   document.addEventListener('mouseup',()=>{if(dragState)finish()});
 }
 
+// ══ 入荷の記録（在庫に足して、日付つきで残す）══
+let stockInId=null;
+function openStockIn(id){
+  const p=products.find(x=>x.id===id);if(!p)return;
+  stockInId=id;
+  document.getElementById('si-qty').value='';document.getElementById('si-cost').value=p.cost||'';document.getElementById('si-memo').value='';
+  renderStockIn();
+  document.getElementById('stockin-modal').classList.add('open');
+}
+function renderStockIn(){
+  const p=products.find(x=>x.id===stockInId);if(!p)return;
+  document.getElementById('si-name').textContent=fullName(p)+'（いまの在庫：'+p.stock+'個）';
+  const log=(p.stockIn||[]).slice().reverse();
+  document.getElementById('si-list').innerHTML=log.length
+    ?log.map(e=>`<div class="stockin-row"><div><b>＋${e.qty}個</b>${e.cost?'　仕入れ値 '+escHtml(e.cost):''}<small>${escHtml(e.date)}${e.memo?'　'+escHtml(e.memo):''}</small></div><button class="del-btn" onclick="cancelStockIn(${e.id})">取消</button></div>`).join('')
+    :'<div style="color:var(--border);padding:10px 0;font-size:14px">入荷の記録はありません</div>';
+}
+async function saveStockIn(){
+  const p=products.find(x=>x.id===stockInId);if(!p)return;
+  const qty=parseInt(document.getElementById('si-qty').value);
+  if(isNaN(qty)||qty<=0){flash('❌ 入荷数を入れてください');return}
+  try{
+    p.stock+=qty;
+    (p.stockIn=p.stockIn||[]).push({id:Date.now(),date:new Date().toLocaleString('ja-JP'),qty,cost:document.getElementById('si-cost').value.trim(),memo:document.getElementById('si-memo').value.trim()});
+    await dbPut('products',p);
+    closeModal('stockin-modal');renderInventory();renderProducts();
+    flash('✅ 入荷 ＋'+qty+'個（在庫 '+p.stock+'個）');
+  }catch(e){flash('❌ エラー: '+e.message)}
+}
+async function cancelStockIn(entryId){
+  const p=products.find(x=>x.id===stockInId);if(!p)return;
+  const e=(p.stockIn||[]).find(x=>x.id===entryId);if(!e)return;
+  const ok=await myConfirm('この入荷（＋'+e.qty+'個）を取り消しますか？\n在庫が'+e.qty+'個減ります。');
+  if(!ok)return;
+  try{
+    p.stock=Math.max(0,p.stock-e.qty);p.stockIn=p.stockIn.filter(x=>x.id!==entryId);
+    await dbPut('products',p);
+    renderStockIn();renderInventory();renderProducts();flash('↩️ 入荷を取り消しました');
+  }catch(err){flash('❌ エラー: '+err.message)}
+}
+function exportStockInCSV(){
+  const rows=[];
+  products.forEach(p=>(p.stockIn||[]).forEach(e=>rows.push({e,p})));
+  if(!rows.length){flash('入荷の記録はありません');return}
+  rows.sort((x,y)=>x.e.id-y.e.id);
+  dlCSV(`御守_入荷履歴_${new Date().toLocaleDateString('ja-JP').replace(/\//g,'-')}.csv`,['日時,番号,商品名,入荷数,仕入れ値,メモ',...rows.map(({e,p})=>[e.date,p.no||'',fullName(p),e.qty,e.cost||'',e.memo||''].map(esc).join(','))].join('\r\n'));
+}
 async function adjStock(id,delta){
   const p=products.find(x=>x.id===id);if(!p)return;
   p.stock=Math.max(0,p.stock+delta);
@@ -1209,6 +1329,7 @@ async function deleteProduct(id){
   }catch(e){flash('❌ 削除エラー: '+e.message)}
 }
 // 商品番号：全角数字は半角にそろえ、前後の空白を除く／ほかの商品と重なっていれば、その商品名を返す
+const catKey=t=>(Object.entries(CAT_LABELS).find(([k,v])=>k!=='all'&&v===(t||'').trim())||[])[0]; // カテゴリー名 → 内部の名前
 const fullName=p=>p.name+(p.name2?' '+p.name2:'');
 const normNo=v=>String(v||'').trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
 const dupNoOwner=(no,exceptId)=>no?products.find(x=>x.id!==exceptId&&(x.no||'')===no):null;
@@ -1323,7 +1444,7 @@ function renderSales(){
   renderGraph(filtered);renderRanking(filtered);
   document.getElementById('sales-list').innerHTML=filtered.length===0
     ?'<div style="text-align:center;color:var(--border);padding:40px 0;font-size:16px">該当する売上記録はありません</div>'
-    :filtered.map(r=>`<div class="sale-card"><div class="sale-header"><span class="sale-date">🕐 ${r.date}</span><span class="sale-total">${yen(r.total)}</span><button onclick="deleteSale('${r.id}')" style="background:transparent;border:1px solid #c0392b;color:#c0392b;border-radius:6px;font-size:13px;padding:3px 8px;cursor:pointer;margin-left:6px">取消</button></div><div class="sale-items">${r.items.map(i=>{const photo=getPhoto(i.id);return photo?`<img class="sale-item-img" src="${photo}" title="${i.name}×${i.qty}">`:`<span class="sale-tag">${i.emoji} ${i.name}×${i.qty}</span>`}).join('')}</div><div class="sale-pay">預 ${yen(r.payment)} ／ お釣り ${yen(r.change)}</div></div>`).join('');
+    :filtered.map(r=>`<div class="sale-card"><div class="sale-header"><span class="sale-date">🕐 ${r.date}</span><span class="sale-total">${yen(r.total)}</span><span class="sale-btns"><button onclick="openSaleReceipt('${r.id}')" style="background:transparent;border:1px solid #2980b9;color:#7ec8e3;border-radius:6px;font-size:13px;padding:3px 8px;cursor:pointer;margin-left:6px">レシート</button><button onclick="deleteSale('${r.id}')" style="background:transparent;border:1px solid #c0392b;color:#c0392b;border-radius:6px;font-size:13px;padding:3px 8px;cursor:pointer;margin-left:6px">取消</button></span></div><div class="sale-items">${r.items.map(i=>{const photo=getPhoto(i.id);return photo?`<img class="sale-item-img" src="${photo}" title="${i.name}×${i.qty}">`:`<span class="sale-tag">${i.emoji} ${i.name}×${i.qty}</span>`}).join('')}</div><div class="sale-pay">預 ${yen(r.payment)} ／ お釣り ${yen(r.change)}</div></div>`).join('');
 }
 function renderGraph(filtered){
   const chart=document.getElementById('bar-chart');
@@ -1380,6 +1501,52 @@ async function cancelLastReceipt(){
   }catch(e){flash('❌ エラー: '+e.message)}
 }
 
+// ══ 売上の締め（1日ぶんの売上・点数・商品別、現金の過不足）══
+let clTotal=0;
+function openClosing(){
+  const d=new Date(),pad=n=>String(n).padStart(2,'0');
+  document.getElementById('cl-date').value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  document.getElementById('cl-float').value=localStorage.getItem('op_float')||'';
+  document.getElementById('cl-actual').value='';
+  renderClosing();
+  document.getElementById('closing-modal').classList.add('open');
+}
+function renderClosing(){
+  const v=document.getElementById('cl-date').value;
+  const from=v?new Date(v+'T00:00:00').getTime():NaN,to=from+86400000;
+  const day=isNaN(from)?[]:sales.filter(r=>r.id>=from&&r.id<to);
+  clTotal=day.reduce((t,r)=>t+r.total,0);
+  const map={};let pts=0;
+  day.forEach(r=>r.items.forEach(i=>{
+    pts+=i.qty;
+    const m=map[i.id]=map[i.id]||{no:i.no??((products.find(p=>p.id===i.id)||{}).no)??'',name:i.name,qty:0,amt:0};
+    m.qty+=i.qty;m.amt+=i.price*i.qty;
+  }));
+  document.getElementById('cl-cards').innerHTML=[{icon:'💴',val:yen(clTotal),label:'売上合計'},{icon:'🧾',val:day.length+'件',label:'会計数'},{icon:'📦',val:pts+'点',label:'販売点数'}]
+    .map(c=>`<div class="summary-card"><div class="sc-icon">${c.icon}</div><div class="sc-val">${c.val}</div><div class="sc-label">${c.label}</div></div>`).join('');
+  const items=Object.values(map).sort((a,b)=>b.qty-a.qty);
+  document.getElementById('cl-items').innerHTML=items.length
+    ?items.map(m=>`<div class="cl-row" style="font-size:16px"><span>${m.no?'<span style="color:var(--gold2)">No.'+escHtml(m.no)+'</span> ':''}${escHtml(m.name)} ×${m.qty}</span><b>${yen(m.amt)}</b></div>`).join('')
+    :'<div style="color:var(--border);padding:10px 0;font-size:14px">この日の売上はありません</div>';
+  document.getElementById('cl-sales').textContent=yen(clTotal);
+  calcCash();
+}
+function calcCash(){
+  const fl=document.getElementById('cl-float').value,ac=document.getElementById('cl-actual').value;
+  localStorage.setItem('op_float',fl);
+  const expect=(parseInt(fl)||0)+clTotal;
+  document.getElementById('cl-expect').textContent=yen(expect);
+  const diffEl=document.getElementById('cl-diff');
+  if(ac===''){diffEl.textContent='—';diffEl.style.color='';return}
+  const diff=(parseInt(ac)||0)-expect;
+  diffEl.textContent=diff===0?'ぴったり ✅':(diff>0?'＋':'−')+yen(Math.abs(diff))+(diff>0?'（多い）':'（足りない）');
+  diffEl.style.color=diff===0?'var(--green)':'#e74c3c';
+}
+function openSaleReceipt(idStr){
+  const r=sales.find(x=>String(x.id)===String(idStr));
+  if(!r){flash('❌ 該当する売上が見つかりません');return}
+  viewReceipt=r;showReceipt(r,'view');
+}
 async function deleteSale(idStr){
   const id=Number(idStr);
   const r=sales.find(s=>s.id===id);
@@ -1471,9 +1638,12 @@ function exportProductCSV(){
   
 }
 function exportSalesCSV(){
-  const rows=sales.map(r=>[r.date,r.total,r.payment,r.change,r.items.map(i=>`${i.name}×${i.qty}`).join('/')].map(esc).join(','));
-  dlCSV(`御守_売上_${new Date().toLocaleDateString('ja-JP').replace(/\//g,'-')}.csv`,['日時,合計,預かり,お釣り,商品明細',...rows].join('\r\n'));
-  
+  const rows=[];
+  sales.slice().sort((x,y)=>x.id-y.id).forEach((r,n)=>r.items.forEach(i=>{
+    const p=products.find(x=>x.id===i.id)||{}; // 古い売上の記録には番号などがないので、いまの商品から補う
+    rows.push([n+1,r.date,i.no??p.no??'',i.name,i.price,i.qty,i.price*i.qty,i.vendor??p.vendor??'',i.cost??p.cost??''].map(esc).join(','));
+  }));
+  dlCSV(`御守_売上_${new Date().toLocaleDateString('ja-JP').replace(/\//g,'-')}.csv`,['会計No,日時,番号,商品名,単価,個数,小計,販売元,仕入れ値',...rows].join('\r\n'));
 }
 document.getElementById('csv-input').addEventListener('change',async function(e){
   const file=e.target.files[0];if(!file)return;
@@ -1503,11 +1673,11 @@ document.getElementById('csv-input').addEventListener('change',async function(e)
       if(iCost>=0)existing.cost=(cols[iCost]||'').trim();
       if(iEmoji>=0&&cols[iEmoji]?.trim())existing.emoji=cols[iEmoji].trim();
       if(iDesc>=0)existing.description=cols[iDesc]?.trim()||existing.description;
-      if(iCat>=0){const catVal=Object.entries(CAT_LABELS).find(([k,v])=>v===cols[iCat]?.trim());if(catVal)existing.category=catVal[0]}
+      if(iCat>=0){const k=catKey(cols[iCat]);if(k)existing.category=k}
       await dbPut('products',existing);updated++;
     }else{
       const newId=Date.now()+i;
-      const np={id:newId,no:iNo>=0?normNo(cols[iNo]):'',name2:name2||'',vendor:iVendor>=0?(cols[iVendor]||'').trim():'',cost:iCost>=0?(cols[iCost]||'').trim():'',name,price,stock,color:COLORS[products.length%COLORS.length],emoji:(iEmoji>=0&&cols[iEmoji]?.trim())||'🎋',description:iDesc>=0?(cols[iDesc]?.trim()||''):'',category:'other',sold:0};
+      const np={id:newId,no:iNo>=0?normNo(cols[iNo]):'',name2:name2||'',vendor:iVendor>=0?(cols[iVendor]||'').trim():'',cost:iCost>=0?(cols[iCost]||'').trim():'',name,price,stock,color:COLORS[products.length%COLORS.length],emoji:(iEmoji>=0&&cols[iEmoji]?.trim())||'🎋',description:iDesc>=0?(cols[iDesc]?.trim()||''):'',category:(iCat>=0&&catKey(cols[iCat]))||'other',sold:0};
       await dbPut('products',np);products.push(np);added++;
     }
   }
@@ -1567,6 +1737,7 @@ document.getElementById('backup-input').addEventListener('change',async function
   try{
     const data=JSON.parse(await file.text());
     if(!data.products)throw new Error('不正なファイルです');
+    for(const st of ['products','photos','sales','priceHistory'])await dbClear(st); // いまのデータを消してから、バックアップの内容だけを入れる
     for(const p of data.products) await dbPut('products',p);
     if(data.photos)for(const ph of data.photos) await dbPut('photos',ph);
     if(data.sales)for(const s of data.sales) await dbPut('sales',s);
@@ -1587,7 +1758,7 @@ document.getElementById('backup-input').addEventListener('change',async function
 });
 
 // ══ バージョン（更新するたびに数字を上げます）══
-const APP_VERSION='1.3.0';
+const APP_VERSION='1.4.0';
 {const ve=document.getElementById('app-version');if(ve)ve.textContent='Ver. '+APP_VERSION}
 
 // ══ 全画面表示 ══
