@@ -401,6 +401,7 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
       <button class="cat-tab" onclick="setCat('ema',this)">🪧 絵馬</button>
       <button class="cat-tab" onclick="setCat('kumade',this)">🌾 熊手</button>
       <button class="cat-tab" onclick="setCat('omikuji',this)">🔮 おみくじ</button>
+      <button class="cat-tab" onclick="setCat('goshuin',this)">📖 御朱印</button>
       <button class="cat-tab" onclick="setCat('other',this)">その他</button>
     </div>
   </div>
@@ -613,7 +614,7 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
       <select class="form-input" id="edit-cat">
         <option value="ofuda">📜 お札</option><option value="omamori">🎋 御守</option>
         <option value="hamaya">🏹 破魔矢</option><option value="ema">🪧 絵馬</option>
-        <option value="kumade">🌾 熊手</option><option value="omikuji">🔮 おみくじ</option><option value="other">その他</option>
+        <option value="kumade">🌾 熊手</option><option value="omikuji">🔮 おみくじ</option><option value="goshuin">📖 御朱印</option><option value="other">その他</option>
       </select>
     </div>
     <div class="form-group"><label class="form-label">価格（円）</label><input class="form-input" type="number" id="edit-price"></div>
@@ -645,7 +646,7 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
       <select class="form-input" id="add-cat">
         <option value="ofuda">📜 お札</option><option value="omamori">🎋 御守</option>
         <option value="hamaya">🏹 破魔矢</option><option value="ema">🪧 絵馬</option>
-        <option value="kumade">🌾 熊手</option><option value="omikuji">🔮 おみくじ</option><option value="other">その他</option>
+        <option value="kumade">🌾 熊手</option><option value="omikuji">🔮 おみくじ</option><option value="goshuin">📖 御朱印</option><option value="other">その他</option>
       </select>
     </div>
     <div class="form-group"><label class="form-label">価格（円）*</label><input class="form-input" type="number" id="add-price"></div>
@@ -762,7 +763,7 @@ const dbDel=(s,k)=>new Promise((res,rej)=>{const r=txs(s,'readwrite').delete(k);
 
 // ══ State ══
 const COLORS=["#c0392b","#2980b9","#8e44ad","#27ae60","#f39c12","#e67e22","#7f8c8d","#e91e8c"];
-const CAT_LABELS={all:'すべて',ofuda:'お札',omamori:'御守',hamaya:'破魔矢',ema:'絵馬',kumade:'熊手',omikuji:'おみくじ',other:'その他'};
+const CAT_LABELS={all:'すべて',ofuda:'お札',omamori:'御守',hamaya:'破魔矢',ema:'絵馬',kumade:'熊手',omikuji:'おみくじ',goshuin:'御朱印',other:'その他'};
 const DEFAULT_PRODUCTS=[
   {id:1,name:"縁結び守",price:800,stock:24,emoji:"🎋",color:"#c0392b",description:"良縁・恋愛成就",sold:6,category:"omamori"},
   {id:2,name:"交通安全守",price:600,stock:18,emoji:"🛡️",color:"#2980b9",description:"道中安全・事故除け",sold:12,category:"omamori"},
@@ -1776,7 +1777,7 @@ document.getElementById('backup-input').addEventListener('change',async function
 });
 
 // ══ バージョン（更新するたびに数字を上げます）══
-const APP_VERSION='1.4.4';
+const APP_VERSION='1.4.5';
 {const ve=document.getElementById('app-version');if(ve)ve.textContent='Ver. '+APP_VERSION}
 
 // ══ 全画面表示 ══
