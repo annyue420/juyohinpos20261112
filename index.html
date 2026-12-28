@@ -56,6 +56,23 @@ button,input,select{font-family:inherit}
 #register-topbar{display:flex;align-items:center;background:rgba(0,0,0,0.25);border-bottom:1px solid var(--border2)}
 #cat-tabs{display:flex;flex:1;overflow-x:auto;scrollbar-width:none}
 #cat-tabs::-webkit-scrollbar{display:none}
+#no-btn{flex-shrink:0;padding:14px 16px;margin:0 8px;background:rgba(200,150,60,0.15);border:1px solid var(--gold2);border-radius:10px;color:var(--gold);font-size:22px;font-weight:700;white-space:nowrap;cursor:pointer}
+#np-display{font-size:44px;font-weight:700;text-align:center;color:var(--gold);letter-spacing:4px;min-height:64px;line-height:64px;border:1px solid var(--border);border-radius:12px;background:rgba(0,0,0,0.35);margin-bottom:8px}
+#np-display.empty{font-size:22px;letter-spacing:1px;color:var(--border)}
+#np-preview{min-height:54px;font-size:18px;color:var(--text);margin-bottom:8px;line-height:1.5}
+.np-hint{color:var(--muted);font-size:15px}
+.np-chip{display:block;width:100%;text-align:left;margin-top:6px;padding:10px 12px;background:rgba(80,30,0,0.35);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:17px;cursor:pointer}
+.np-chip:disabled{opacity:.4}
+#np-feedback{min-height:24px;font-size:15px;color:var(--green);margin:2px 0 8px}
+#np-keys .key{height:clamp(46px,8vh,60px)}
+#np-add:disabled{opacity:.4}
+@media (max-height:700px){#np-display{min-height:52px;line-height:52px;font-size:38px}#np-preview{min-height:44px;font-size:17px;margin-bottom:6px}#np-keys .key{height:44px}#np-feedback{margin:0 0 6px}}
+@media (max-height:620px){#np-display{min-height:46px;line-height:46px;font-size:34px;margin-bottom:6px}#np-preview{min-height:38px;font-size:16px}#np-keys .key{height:40px;font-size:26px}.np-chip{margin-top:4px;padding:7px 10px;font-size:16px}}
+@media (min-width:700px) and (max-height:700px){   /* 横向きの低い画面：左に表示と追加、右にテンキー（追加ボタンが画面の下に隠れない） */
+  #np-body{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;grid-template-areas:"disp keys" "prev keys" "fb keys" "btns keys";align-items:start}
+  #np-display{grid-area:disp}#np-preview{grid-area:prev}#np-keys{grid-area:keys;margin-bottom:0}#np-feedback{grid-area:fb}#np-btns{grid-area:btns}
+  #np-keys .key{height:50px}
+}
 .cat-tab{flex-shrink:0;padding:20px 22px;background:transparent;border:none;border-bottom:4px solid transparent;color:var(--muted);font-size:24px;font-weight:700;letter-spacing:1px;cursor:pointer;white-space:nowrap;transition:all 0.2s}
 .cat-tab.active{color:var(--gold);border-bottom-color:var(--gold);background:rgba(140,37,0,0.25)}
 #settings-page{padding:14px;padding-bottom:40px}
@@ -404,6 +421,7 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
       <button class="cat-tab" onclick="setCat('goshuin',this)">📖 御朱印</button>
       <button class="cat-tab" onclick="setCat('other',this)">その他</button>
     </div>
+    <button id="no-btn" onclick="openNoPad()">🔢 番号</button>
   </div>
   <div id="register-layout">
     <div id="product-side"><div class="product-grid" id="product-grid"></div></div>
@@ -667,6 +685,25 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
   </div>
 </div>
 
+<!-- NUMBER PAD MODAL -->
+<div class="modal-overlay" id="numpad-modal">
+  <div class="modal">
+    <div class="modal-title">🔢 番号で選ぶ</div>
+    <div id="np-body">
+    <div id="np-display" class="empty">番号を入力</div>
+    <div id="np-preview"></div>
+    <div class="keypad" id="np-keys">
+      <button class="key" onclick="noKey('7')">7</button><button class="key" onclick="noKey('8')">8</button><button class="key" onclick="noKey('9')">9</button>
+      <button class="key" onclick="noKey('4')">4</button><button class="key" onclick="noKey('5')">5</button><button class="key" onclick="noKey('6')">6</button>
+      <button class="key" onclick="noKey('1')">1</button><button class="key" onclick="noKey('2')">2</button><button class="key" onclick="noKey('3')">3</button>
+      <button class="key clear-key" onclick="noKey('C')">C</button><button class="key" onclick="noKey('0')">0</button><button class="key" onclick="noKey('B')">⌫</button>
+    </div>
+    <div id="np-feedback"></div>
+    <div class="modal-btns" id="np-btns"><button class="btn-save" id="np-add" onclick="noAdd()">追加</button><button class="btn-cancel" onclick="closeModal('numpad-modal')">閉じる</button></div>
+    </div>
+  </div>
+</div>
+
 <!-- FREE AMOUNT MODAL -->
 <div class="modal-overlay" id="free-modal">
   <div class="modal">
@@ -896,6 +933,45 @@ function renderProducts(){
   });
   addFreeCard();
 }
+// ══ 番号で選ぶ（番号を入れて「追加」。開いたままで続けて入れられる）══
+let noEntry='',noFeedback='';
+const noMatches=t=>{
+  if(!t)return[];
+  let m=products.filter(p=>p.no===t);
+  if(!m.length)m=products.filter(p=>/^\d+$/.test(p.no||'')&&Number(p.no)===Number(t)); // 「1」と「001」は同じ番号として探す
+  return m;
+};
+function openNoPad(){noEntry='';noFeedback='';renderNoPad();document.getElementById('numpad-modal').classList.add('open')}
+function noKey(k){
+  noFeedback='';
+  if(k==='C')noEntry='';else if(k==='B')noEntry=noEntry.slice(0,-1);else if(noEntry.length<6)noEntry+=k;
+  renderNoPad();
+}
+function renderNoPad(){
+  const d=document.getElementById('np-display');d.textContent=noEntry||'番号を入力';d.classList.toggle('empty',!noEntry);
+  const m=noMatches(noEntry),pv=document.getElementById('np-preview');let ok=false;
+  const stockTxt=p=>p.stock<=0?'<span style="color:#e74c3c">在庫なし</span>':'<span style="color:var(--green)">残'+p.stock+'個</span>';
+  if(!noEntry)pv.innerHTML='<span class="np-hint">番号を入れて「追加」を押します</span>';
+  else if(!m.length)pv.innerHTML='<span style="color:#e74c3c">該当する商品がありません</span>';
+  else if(m.length===1){const p=m[0];pv.innerHTML='<b style="color:var(--gold2)">No.'+escHtml(p.no)+'</b>　'+escHtml(fullName(p))+'　'+yen(p.price)+'　'+stockTxt(p);ok=p.stock>0}
+  else pv.innerHTML='<div class="np-hint">同じ番号の商品が'+m.length+'つあります。選んでください</div>'+m.map(p=>'<button class="np-chip" onclick="noAdd('+p.id+')"'+(p.stock<=0?' disabled':'')+'>'+escHtml(fullName(p))+'　'+yen(p.price)+'　'+stockTxt(p)+'</button>').join('');
+  document.getElementById('np-add').disabled=!ok;
+  document.getElementById('np-feedback').textContent=noFeedback;
+}
+function noAdd(id){
+  const m=noMatches(noEntry);
+  const p=id!==undefined?products.find(x=>x.id===id):(m.length===1?m[0]:null);
+  if(!p)return;
+  const before=(cart.find(c=>c.id===p.id)||{qty:0}).qty;
+  addToCart(p.id);
+  const after=(cart.find(c=>c.id===p.id)||{qty:0}).qty;
+  noFeedback=after>before?'✅ '+fullName(p)+' を入れました（'+after+'個）　カート '+cart.reduce((t,c)=>t+c.qty,0)+'点 '+yen(cartTotal()):'❌ '+fullName(p)+' は在庫がありません';
+  noEntry='';renderNoPad();
+}
+document.addEventListener('keydown',e=>{   // パソコン用キーボードやバーコードリーダー（数字＋Enter）でも入力できる
+  if(!document.getElementById('numpad-modal').classList.contains('open'))return;
+  if(/^\d$/.test(e.key))noKey(e.key);else if(e.key==='Backspace')noKey('B');else if(e.key==='Enter'){e.preventDefault();noAdd()}
+});
 // ══ 自由金額（商品にない品を、品名と金額だけでカートに入れる。在庫は動かさない）══
 function openFreeModal(){
   document.getElementById('free-name').value='';document.getElementById('free-price').value='';
@@ -1777,7 +1853,7 @@ document.getElementById('backup-input').addEventListener('change',async function
 });
 
 // ══ バージョン（更新するたびに数字を上げます）══
-const APP_VERSION='1.4.5';
+const APP_VERSION='1.5.1';
 {const ve=document.getElementById('app-version');if(ve)ve.textContent='Ver. '+APP_VERSION}
 
 // ══ 全画面表示 ══
