@@ -196,6 +196,19 @@ button,input,select{font-family:inherit}
 
 /* INVENTORY */
 #inventory-page{padding:14px;padding-bottom:40px}
+#guide-page{padding:14px;padding-bottom:40px}
+.gd-note{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:10px}
+.gd-h{font-size:17px;color:var(--gold2);letter-spacing:2px;margin:16px 0 8px}
+.gd-add{width:100%;padding:12px;margin-bottom:10px;background:rgba(45,90,27,0.35);border:1px solid #2d5a1b;color:#5dba6b;border-radius:10px;font-size:17px;letter-spacing:2px;cursor:pointer}
+.gd-item{background:var(--panel);border:1px solid var(--border2);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.gd-item summary{padding:14px 16px;font-size:19px;font-weight:700;color:var(--gold);cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gd-item summary::-webkit-details-marker{display:none}
+.gd-item summary::after{content:'▾';color:var(--gold2);font-size:16px;flex-shrink:0}
+.gd-item[open] summary::after{content:'▴'}
+.gd-body{padding:0 16px 10px;font-size:18px;line-height:1.8;color:var(--text);white-space:pre-wrap}
+.gd-actions{padding:0 16px 12px;text-align:right}
+textarea#gd-memo{min-height:200px;font-size:18px}
+#gd-memo-state{font-size:12px;color:var(--muted);margin-top:4px;min-height:16px}
 .summary-cards{display:flex;gap:8px;margin-bottom:14px}
 .summary-card{flex:1;background:var(--panel);border:1px solid var(--border2);border-radius:12px;padding:10px 6px;text-align:center}
 .sc-icon{font-size:22px}.sc-val{font-size:19px;font-weight:700;color:var(--gold);margin:2px 0}.sc-label{font-size:12px;color:var(--muted)}
@@ -407,6 +420,7 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
   <div class="logo"><div class="logo-icon">⛩️</div><div><div class="logo-text">御守 POS</div><div class="logo-sub">OMAMORI SYSTEM</div></div></div>
   <div id="tabs">
     <button class="tab-btn active" id="tab-register" onclick="switchTab('register')">🛒 レジ<span class="cart-badge" id="cart-badge" style="display:none">0</span></button>
+    <button class="tab-btn" id="tab-guide" onclick="switchTab('guide')">📖 説明</button>
   </div>
   <div id="date-display" style="font-size:13px;color:var(--gold2);text-align:right"></div>
   <button class="tab-btn hdr-settings" id="tab-settings" onclick="openSettings()">⚙ 設定</button>
@@ -466,6 +480,18 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
   </div>
   <div class="sort-hint" id="sort-hint">☰ 左端をドラッグで並び替え</div>
   <div id="inv-list"></div>
+</div>
+
+<!-- GUIDE / MEMO -->
+<div id="guide-page" class="page">
+  <div class="gd-h" style="margin-top:0">📖 授与品の説明</div>
+  <div class="gd-note">一般的な意味です。神社の考え方に合わせて、「編集」で自由に書き換えられます。</div>
+  <input class="inv-search" id="gd-search" placeholder="🔍 説明を探す" oninput="renderGuide()">
+  <button class="gd-add" onclick="openGuideEdit(null)">＋ 説明を追加</button>
+  <div id="gd-list"></div>
+  <div class="gd-h">📝 メモ</div>
+  <textarea class="form-input" id="gd-memo" placeholder="自由にメモを書けます（自動で保存されます）" oninput="saveMemo()" onblur="flushMemo()"></textarea>
+  <div id="gd-memo-state"></div>
 </div>
 
 <!-- SETTINGS -->
@@ -695,6 +721,17 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
   </div>
 </div>
 
+<!-- GUIDE EDIT MODAL -->
+<div class="modal-overlay" id="guide-modal">
+  <div class="modal">
+    <div class="modal-title" id="gd-modal-title">📖 説明の編集</div>
+    <div class="form-group"><label class="form-label">見出し *</label><input class="form-input" id="gd-title" maxlength="40"></div>
+    <div class="form-group"><label class="form-label">説明</label><textarea class="form-input" id="gd-body" rows="8"></textarea></div>
+    <div class="modal-btns"><button class="btn-save" onclick="saveGuide()">保存</button><button class="btn-cancel" onclick="closeModal('guide-modal')">キャンセル</button></div>
+    <button class="del-btn" id="gd-del" style="width:100%;margin-top:12px;padding:10px;font-size:15px;display:none" onclick="deleteGuide()">この説明を削除</button>
+  </div>
+</div>
+
 <!-- NUMBER PAD MODAL -->
 <div class="modal-overlay" id="numpad-modal">
   <div class="modal">
@@ -900,14 +937,75 @@ function switchTab(tab){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById(tab+'-page').classList.add('active');
   document.getElementById('tab-register').classList.toggle('active',tab==='register');
+  document.getElementById('tab-guide').classList.toggle('active',tab==='guide');
   document.getElementById('tab-settings').classList.toggle('active',isHub);
   document.getElementById('sub-nav').style.display=isHub?'flex':'none';
   ['inventory','sales','settings'].forEach(t=>document.getElementById('sub-'+t).classList.toggle('active',t===tab));
   document.getElementById('cart-panel').style.display=tab==='register'?'flex':'none';
   if(tab==='inventory') renderInventory();
   if(tab==='sales') renderSales();
+  if(tab==='guide') renderGuide();
 }
 function openSettings(){switchTab(hubTab)}
+// ══ 授与品の説明とメモ（この端末に保存。バックアップにも入る）══
+const GUIDE_DEFAULT=[
+ ['厄除け（やくよけ）','災いや不運（厄）を祓い、身を守っていただく願いです。厄年の方や、不運や不調が続くと感じる方が、お祓いとあわせて受けることが多い御守です。'],
+ ['八方除け（はっぽうよけ）','八方とは、東・西・南・北と、その間の4つの方角、つまりすべての方角のことです。あらゆる方角から来る災いや凶事（方位の障り）を除けていただく願いです。\n引っ越し・新築・建築・転居・旅行など、方角が気になる場面でも受けられます。'],
+ ['熊手（くまで）','熊の手の形をした道具に見立て、福や幸運、お金を「かき集める」縁起物です。商売繁盛・開運を願って飾り、毎年少しずつ大きなものに買い替える習わしがあります。酉の市で有名です。'],
+ ['破魔矢（はまや）','魔（邪気）を破り、災いを祓う矢です。お正月などに授与され、厄除け・魔除けとして、神棚や目線より高い所に飾ります。（飾り方や納め方は、神社によって異なります）'],
+ ['絵馬（えま）','願い事を書いて、神社に奉納する板です。昔は神様に生きた馬をお供えしていましたが、のちに、馬の絵を描いた板で代えるようになったといわれます。'],
+ ['おみくじ','神様の御心を伺って、運勢や、暮らしの心がまえを知るものです。持ち帰る・境内に結ぶなど、扱い方は神社によって異なります。'],
+ ['御朱印（ごしゅいん）','参拝した証として、神社名や参拝日などを墨で書き、朱印を押していただくものです。御朱印帳にいただきます。授与品ではなく、参拝の証とされます。（授与の方法や考え方は、神社によって異なります）'],
+ ['お札（おふだ）','神様のご神徳をいただいた札です。神棚にお祀りして、家や会社をお守りいただきます。毎年、新しいものに取り替えるのが一般的です。'],
+ ['御守（おまもり）','神様のご加護をいただいて、身につけたり、持ち歩いたりする守り札です。一般には、1年ほどを目安に神社へお納めして、新しいものを受けるといわれます。'],
+ ['縁結び','男女の縁だけでなく、仕事や友人など、人との良い縁が結ばれることを願います。'],
+ ['交通安全','車・自転車・徒歩・旅行など、道中の事故や災難を除けて、無事に過ごせることを願います。'],
+ ['学業成就','学業の向上や、合格・資格取得の成就を願います。'],
+ ['健康長寿','病気や災いなく、健やかに過ごし、長生きできること（無病息災）を願います。'],
+ ['金運','金運・財運に恵まれることや、商売繁盛を願います。'],
+ ['家内安全','家族みんなが無事で、穏やかに暮らせることを願います。'],
+ ['安産','妊娠中の母子の健康と、無事に出産できることを願います。']
+].map((g,i)=>({id:i+1,title:g[0],body:g[1]}));
+function loadGuides(){try{const g=JSON.parse(localStorage.getItem('op_guides'));if(Array.isArray(g))return g}catch(e){}return GUIDE_DEFAULT.map(x=>({...x}))}
+let guides=loadGuides(),guideEditId=null;
+const saveGuides=()=>localStorage.setItem('op_guides',JSON.stringify(guides));
+function renderGuide(){
+  const q=document.getElementById('gd-search').value.trim();
+  const list=guides.filter(g=>!q||(g.title+'\n'+g.body).includes(q));
+  document.getElementById('gd-list').innerHTML=list.length
+    ?list.map(g=>`<details class="gd-item"${q?' open':''}><summary>${escHtml(g.title)}</summary><div class="gd-body">${escHtml(g.body)}</div><div class="gd-actions"><button class="edit-btn" onclick="openGuideEdit(${g.id})">編集</button></div></details>`).join('')
+    :'<div class="np-hint" style="padding:14px 0">該当する説明がありません</div>';
+  const m=document.getElementById('gd-memo');if(document.activeElement!==m)m.value=localStorage.getItem('op_memo')||'';
+}
+function openGuideEdit(id){
+  guideEditId=id;
+  const g=id===null?null:guides.find(x=>x.id===id);
+  document.getElementById('gd-modal-title').textContent=g?'📖 説明の編集':'📖 説明を追加';
+  document.getElementById('gd-title').value=g?g.title:'';document.getElementById('gd-body').value=g?g.body:'';
+  document.getElementById('gd-del').style.display=g?'block':'none';
+  document.getElementById('guide-modal').classList.add('open');
+}
+function saveGuide(){
+  const title=document.getElementById('gd-title').value.trim(),body=document.getElementById('gd-body').value.trim();
+  if(!title){flash('❌ 見出しを入れてください');return}
+  if(guideEditId===null)guides.push({id:Date.now(),title,body});
+  else{const g=guides.find(x=>x.id===guideEditId);if(g){g.title=title;g.body=body}}
+  saveGuides();closeModal('guide-modal');renderGuide();flash('✅ 保存しました');
+}
+async function deleteGuide(){
+  const g=guides.find(x=>x.id===guideEditId);if(!g)return;
+  if(!await myConfirm('「'+g.title+'」を削除しますか？'))return;
+  guides=guides.filter(x=>x.id!==guideEditId);saveGuides();closeModal('guide-modal');renderGuide();flash('🗑️ 削除しました');
+}
+let memoTimer=null;
+function flushMemo(){
+  if(memoTimer===null)return;
+  clearTimeout(memoTimer);memoTimer=null;
+  localStorage.setItem('op_memo',document.getElementById('gd-memo').value);
+  document.getElementById('gd-memo-state').textContent='✔ 保存しました '+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+}
+function saveMemo(){clearTimeout(memoTimer);memoTimer=setTimeout(flushMemo,400)}
+window.addEventListener('pagehide',flushMemo);
 function setCat(cat,btn){
   currentCat=cat;
   document.querySelectorAll('.cat-tab').forEach(b=>b.classList.remove('active'));
@@ -1848,7 +1946,8 @@ async function saveBackup(){
     const priceHistory=await dbAll('priceHistory');
     const cols=parseInt(localStorage.getItem('op_cols')||'4');
     const receipt=getReceiptCfg();
-    const json=JSON.stringify({version:2,date:new Date().toISOString(),products,sales,photos,priceHistory,sortOrder,cols,receipt});
+    flushMemo();
+    const json=JSON.stringify({version:2,date:new Date().toISOString(),products,sales,photos,priceHistory,sortOrder,cols,receipt,guides,memo:localStorage.getItem('op_memo')||''});
     const blob=new Blob([json],{type:'application/json'});
     const name='御守POS_バックアップ_'+new Date().toLocaleDateString('ja-JP').replace(/\//g,'-')+'.json';
     const ok=await myConfirm('バックアップを作成しました。\n「OK」を押したあと、表示される画面で\n「ファイルに保存」を選ぶと\n保存場所を指定できます。');
@@ -1869,6 +1968,8 @@ document.getElementById('backup-input').addEventListener('change',async function
     if(data.sales)for(const s of data.sales) await dbPut('sales',s);
     if(data.priceHistory)for(const h of data.priceHistory) await dbPut('priceHistory',h);
     if(data.receipt){localStorage.setItem('op_receipt',JSON.stringify(data.receipt));loadReceiptSettings()}
+    if(Array.isArray(data.guides)){guides=data.guides;saveGuides()}
+    if(typeof data.memo==='string')localStorage.setItem('op_memo',data.memo);
     if(data.cols){
       localStorage.setItem('op_cols',data.cols);
       document.getElementById('product-grid').style.setProperty('--cols',data.cols);
@@ -1884,7 +1985,7 @@ document.getElementById('backup-input').addEventListener('change',async function
 });
 
 // ══ バージョン（更新するたびに数字を上げます）══
-const APP_VERSION='1.6.3';
+const APP_VERSION='1.7.0';
 {const ve=document.getElementById('app-version');if(ve)ve.textContent='Ver. '+APP_VERSION}
 
 // ══ 全画面表示 ══
