@@ -1,6 +1,6 @@
 // 御守POS：オフライン用 Service Worker
 // 画面や機能を更新したあと、確実に入れ替えたいときは CACHE の数字を上げてください（v1 → v2）
-const CACHE = 'omamori-pos-v1';
+const CACHE = 'omamori-pos-v2';
 const ASSETS = [
   './', './index.html', './manual.html', './manifest.json',
   './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'
@@ -9,7 +9,7 @@ const ASSETS = [
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => Promise.all(ASSETS.map(a => c.add(a).catch(() => {}))))
+      .then(c => Promise.all(ASSETS.map(a => c.add(new Request(a, { cache: 'reload' })).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
 });

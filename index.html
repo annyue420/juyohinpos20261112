@@ -406,6 +406,18 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
   .cart-price{font-size:16px}
 }
 
+/* カテゴリータブは、横スクロールせず画面幅に収める */
+#cat-tabs{overflow:hidden}
+.cat-tab{flex:1 1 auto;min-width:0;padding-left:4px;padding-right:4px;font-size:20px;letter-spacing:0}
+#no-btn{padding-left:10px;padding-right:10px;margin:0 4px}
+@media (max-width:959px){.cat-tab .ci{display:none}}
+@media (max-width:699px){   /* 幅の狭い画面：2段（5列） */
+  #register-topbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+  #cat-tabs{display:contents}
+  .cat-tab{padding:11px 0;font-size:15px;white-space:nowrap}
+  #no-btn{margin:3px;padding:4px 0;font-size:15px}
+}
+
 /* font-scale:1.2 */
 </style>
 </head>
@@ -438,13 +450,13 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
   <div id="register-topbar">
     <div id="cat-tabs">
       <button class="cat-tab active" onclick="setCat('all',this)">すべて</button>
-      <button class="cat-tab" onclick="setCat('ofuda',this)">📜 お札</button>
-      <button class="cat-tab" onclick="setCat('omamori',this)">🎋 御守</button>
-      <button class="cat-tab" onclick="setCat('hamaya',this)">🏹 破魔矢</button>
-      <button class="cat-tab" onclick="setCat('ema',this)">🪧 絵馬</button>
-      <button class="cat-tab" onclick="setCat('kumade',this)">🌾 熊手</button>
-      <button class="cat-tab" onclick="setCat('omikuji',this)">🔮 おみくじ</button>
-      <button class="cat-tab" onclick="setCat('goshuin',this)">📖 御朱印</button>
+      <button class="cat-tab" onclick="setCat('ofuda',this)"><span class="ci">📜 </span>お札</button>
+      <button class="cat-tab" onclick="setCat('omamori',this)"><span class="ci">🎋 </span>御守</button>
+      <button class="cat-tab" onclick="setCat('hamaya',this)"><span class="ci">🏹 </span>破魔矢</button>
+      <button class="cat-tab" onclick="setCat('ema',this)"><span class="ci">🪧 </span>絵馬</button>
+      <button class="cat-tab" onclick="setCat('kumade',this)"><span class="ci">🌾 </span>熊手</button>
+      <button class="cat-tab" onclick="setCat('omikuji',this)"><span class="ci">🔮 </span>おみくじ</button>
+      <button class="cat-tab" onclick="setCat('goshuin',this)"><span class="ci">📖 </span>御朱印</button>
       <button class="cat-tab" onclick="setCat('other',this)">その他</button>
     </div>
     <button id="no-btn" onclick="openNoPad()">🔢 番号</button>
@@ -887,7 +899,7 @@ async function init(){
   updateTopOffsets();
   document.getElementById('cart-panel').style.display='flex';
   document.getElementById('date-display').textContent=new Date().toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'});
-  loadCart();
+  await loadCart();
   renderProducts(); renderCart();
 }
 function applySortOrder(){
@@ -1155,13 +1167,45 @@ function cartItemsHtml(){
   }).join('');
 }
 // ══ 選択商品の保存（再読み込みしても、選択商品が消えないように）══
-function persistCart(){
-  try{localStorage.setItem('op_cart',JSON.stringify(cart.map(c=>c.free?{free:1,id:c.id,name:c.name,price:c.price,qty:c.qty}:{id:c.id,qty:c.qty})))}catch(e){}
+// localStorage は端末への書き込みが遅れ、直後にアプリが終了すると消えることがあるので、
+// すぐ書き込む指定（strict）の IndexedDB にも同じ内容を保存し、新しいほうを読み込む
+let cartDbPromise=null,cartSavedJson=null;
+function cartDb(){
+  return cartDbPromise||(cartDbPromise=new Promise((res,rej)=>{
+    const r=indexedDB.open('OmamoriPOS-cart',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('cart');
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+  }));
 }
-function loadCart(){
-  cart=[];
+async function writeCart(items){
+  const data={t:Date.now(),items};
+  try{localStorage.setItem('op_cart',JSON.stringify(data))}catch(e){}
   try{
-    for(const c of JSON.parse(localStorage.getItem('op_cart')||'[]')){
+    const d=await cartDb();
+    await new Promise((res,rej)=>{
+      const tx=d.transaction('cart','readwrite',{durability:'strict'});
+      tx.objectStore('cart').put(data,'current');
+      tx.oncomplete=res;tx.onerror=tx.onabort=()=>rej(tx.error);
+    });
+  }catch(e){}
+}
+function persistCart(){
+  const items=cart.map(c=>c.free?{free:1,id:c.id,name:c.name,price:c.price,qty:c.qty}:{id:c.id,qty:c.qty});
+  const json=JSON.stringify(items);
+  if(json===cartSavedJson)return;
+  cartSavedJson=json;writeCart(items);
+}
+async function loadCart(){
+  cart=[];
+  let ls=null,db2=null;
+  try{ls=JSON.parse(localStorage.getItem('op_cart')||'null');if(Array.isArray(ls))ls={t:0,items:ls}}catch(e){}
+  try{
+    const d=await cartDb();
+    db2=await new Promise((res,rej)=>{const r=d.transaction('cart').objectStore('cart').get('current');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+  }catch(e){}
+  const saved=db2&&(!ls||db2.t>ls.t)?db2:ls;
+  try{
+    for(const c of (saved&&saved.items)||[]){
       if(c.free){cart.push({id:c.id,name:c.name,name2:'',price:c.price,emoji:'✏️',free:true,qty:c.qty});continue}
       const p=products.find(x=>x.id===c.id);
       if(p&&p.stock>0)cart.push({...p,qty:Math.min(c.qty,p.stock)}); // 商品が消えた・在庫がない場合は入れない
@@ -1248,9 +1292,9 @@ let confirming=false;
 async function confirmCheckout(){
   if(confirming||!pendingReceipt)return;
   confirming=true;
-  localStorage.removeItem('op_cart'); // 確定の途中で再読み込みされても、同じ商品を二重に売らない
   const btn=document.getElementById('rec-confirm-btn');if(btn)btn.disabled=true;
   try{
+    cartSavedJson=null;await writeCart([]); // 確定の途中で終了されても、同じ商品を二重に売らない
     const receipt=pendingReceipt;
     receipt.id=Date.now();receipt.date=new Date().toLocaleString('ja-JP');
     await dbPut('sales',receipt);sales.unshift(receipt);
@@ -2004,7 +2048,7 @@ document.getElementById('backup-input').addEventListener('change',async function
 });
 
 // ══ バージョン（更新するたびに数字を上げます）══
-const APP_VERSION='1.7.1';
+const APP_VERSION='1.7.2';
 {const ve=document.getElementById('app-version');if(ve)ve.textContent='Ver. '+APP_VERSION}
 
 // ══ 全画面表示 ══
