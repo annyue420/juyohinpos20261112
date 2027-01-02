@@ -171,6 +171,7 @@ button,input,select{font-family:inherit}
 .qty-ctrl{display:flex;align-items:center;gap:14px;margin-left:auto;flex-shrink:0}
 .qty-btn{flex-shrink:0;width:48px;height:48px;border-radius:50%;border:1px solid var(--border);background:transparent;color:var(--text);font-size:28px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .qty-num{font-size:26px;font-weight:700;min-width:30px;text-align:center}
+.cart-no{margin-left:auto;font-size:26px;font-weight:700;color:var(--gold);white-space:nowrap}   /* 番号：個数と同じ大きさ、金額と同じ色 */
 .remove-btn{grid-area:rm;justify-self:end;align-self:start;background:transparent;border:none;color:var(--red2);font-size:20px;cursor:pointer;padding:4px;flex-shrink:0}
 #cart-footer{padding:12px 16px 28px;flex-shrink:0}
 .pay-label{font-size:15px;color:var(--gold);letter-spacing:2px;margin-bottom:4px}
@@ -401,7 +402,7 @@ textarea.form-input{resize:vertical;min-height:84px;line-height:1.5;font-family:
   .cart-thumb,.cart-thumb-emoji{width:36px;height:36px}
   .cart-name{font-size:18px}
   .qty-btn{width:44px;height:44px;font-size:26px}
-  .qty-num{font-size:24px;min-width:26px}
+  .qty-num,.cart-no{font-size:24px;min-width:26px}
   .qty-ctrl{gap:8px}
   .cart-price{font-size:16px}
 }
@@ -1163,7 +1164,7 @@ function cartItemsHtml(){
   return cart.map(item=>{
     const photo=getPhoto(item.id);
     const thumb=photo?`<img class="cart-thumb" src="${photo}">`:`<div class="cart-thumb-emoji">${item.emoji}</div>`;
-    return `<div class="cart-item">${thumb}<div class="cart-info"><div class="cart-name">${escHtml(fullName(item))}</div></div><div class="cart-row"><span class="cart-price">${yen(item.price)}</span><div class="qty-ctrl"><button class="qty-btn" onclick="updateCartQty(${item.id},-1)">−</button><span class="qty-num">${item.qty}</span><button class="qty-btn" onclick="updateCartQty(${item.id},1)">＋</button></div></div><button class="remove-btn" onclick="removeFromCart(${item.id})">✕</button></div>`;
+    return `<div class="cart-item">${thumb}<div class="cart-info"><div class="cart-name">${escHtml(item.name)}</div></div><div class="cart-row"><span class="cart-price">${yen(item.price)}</span>${item.no?`<span class="cart-no">${escHtml(item.no)}</span>`:''}<div class="qty-ctrl"><button class="qty-btn" onclick="updateCartQty(${item.id},-1)">−</button><span class="qty-num">${item.qty}</span><button class="qty-btn" onclick="updateCartQty(${item.id},1)">＋</button></div></div><button class="remove-btn" onclick="removeFromCart(${item.id})">✕</button></div>`;
   }).join('');
 }
 // ══ 選択商品の保存（再読み込みしても、選択商品が消えないように）══
@@ -2048,7 +2049,7 @@ document.getElementById('backup-input').addEventListener('change',async function
 });
 
 // ══ バージョン（更新するたびに数字を上げます）══
-const APP_VERSION='1.7.2';
+const APP_VERSION='1.7.3';
 {const ve=document.getElementById('app-version');if(ve)ve.textContent='Ver. '+APP_VERSION}
 
 // ══ 全画面表示 ══
